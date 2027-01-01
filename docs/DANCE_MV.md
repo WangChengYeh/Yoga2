@@ -31,12 +31,12 @@
 
 | 曲目 | Luna（YouTube Shorts / Drive） | 大肥魚（YouTube Shorts / Drive） |
 |---|---|---|
-| 1. 霓虹心跳 Neon Heartbeat | [Shorts](https://youtube.com/shorts/EATzTXypzJw) · [v4 對嘴 Drive](https://drive.google.com/file/d/1o0B3GtfjQYzCrBznlQVSKI2UQ66IwjO7/view) | [Shorts](https://youtube.com/shorts/0xj1I9dcfmk) · [Drive](https://drive.google.com/file/d/1OlW9MFJzJc1QlqHp_dvKw6lK0LjqTfZi/view) |
-| 2. 甜心眨眼 Sweet Wink | [Shorts](https://youtube.com/shorts/pj8WKdMwUqM) | [Shorts](https://youtube.com/shorts/7ke7olqQM_U) · [Drive](https://drive.google.com/file/d/11Bjr_ew1AnIlBjXjW1onolBVa1bSgxy2/view) |
-| 3. 花影霓裳 Moonlight Blossom | [Shorts](https://youtube.com/shorts/W9kfhDwCji0) | [Shorts](https://youtube.com/shorts/NMvDkUIzda8) · [Drive](https://drive.google.com/file/d/1IJUrmIvzcsviFdS_e6jHiSjr1OOlnRYy/view) |
-| 4. 街頭女王 Street Crown | [Shorts](https://youtube.com/shorts/V2H_jXdpZ74) | [Shorts](https://youtube.com/shorts/zCuiCv7qE0Q) · [Drive](https://drive.google.com/file/d/16wn8bsnmLMuAswds7lQH-4truygJiB8X/view) |
-| 5. 霓虹迪斯可 Disco Flash | [Shorts](https://youtube.com/shorts/miMb25UBBsM) | [Shorts](https://youtube.com/shorts/kLDTAWHn0Pg) · [Drive](https://drive.google.com/file/d/1ECz-9qkIjVdJmJP7jdLusUvvR8xL_RX4/view) |
-| 6. 熱帶搖擺 Tropic Sway | [Shorts](https://youtube.com/shorts/ZUwNTs72n-Y) | [Shorts](https://youtube.com/shorts/8dvYPu8rdQc) · [Drive](https://drive.google.com/file/d/1A8DdZE60nrOHFkBRBJ5AgRe43O0kEf6i/view) |
+| 1. 霓虹心跳 Neon Heartbeat | [Shorts](https://youtube.com/shorts/EATzTXypzJw) · [v4 對嘴 Drive](https://drive.google.com/file/d/1o0B3GtfjQYzCrBznlQVSKI2UQ66IwjO7/view) | [Shorts](https://youtube.com/shorts/0xj1I9dcfmk) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/1OlW9MFJzJc1QlqHp_dvKw6lK0LjqTfZi/view) |
+| 2. 甜心眨眼 Sweet Wink | [Shorts](https://youtube.com/shorts/pj8WKdMwUqM) | [Shorts](https://youtube.com/shorts/7ke7olqQM_U) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/11Bjr_ew1AnIlBjXjW1onolBVa1bSgxy2/view) |
+| 3. 花影霓裳 Moonlight Blossom | [Shorts](https://youtube.com/shorts/W9kfhDwCji0) | [Shorts](https://youtube.com/shorts/NMvDkUIzda8) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/1IJUrmIvzcsviFdS_e6jHiSjr1OOlnRYy/view) |
+| 4. 街頭女王 Street Crown | [Shorts](https://youtube.com/shorts/V2H_jXdpZ74) | [Shorts](https://youtube.com/shorts/zCuiCv7qE0Q) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/16wn8bsnmLMuAswds7lQH-4truygJiB8X/view) |
+| 5. 霓虹迪斯可 Disco Flash | [Shorts](https://youtube.com/shorts/miMb25UBBsM) | [Shorts](https://youtube.com/shorts/kLDTAWHn0Pg) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/1ECz-9qkIjVdJmJP7jdLusUvvR8xL_RX4/view) |
+| 6. 熱帶搖擺 Tropic Sway | [Shorts](https://youtube.com/shorts/ZUwNTs72n-Y) | [Shorts](https://youtube.com/shorts/8dvYPu8rdQc) · [V4.2 對嘴 Drive](https://drive.google.com/file/d/1A8DdZE60nrOHFkBRBJ5AgRe43O0kEf6i/view) |
 | 7. City Flow（全英文） | [Luna 對嘴 Drive](https://drive.google.com/file/d/11Qo8lEzaMjEHt7M_uk1zphldxlRunRkR/view) | [大肥魚 V4.2 對嘴 Drive](https://drive.google.com/file/d/1ZvlrZisCAN-GCnRIbIkUvkLMpSWIKig6/view) |
 | 8. Neon Groove（全英文） | [Luna 對嘴 Drive](https://drive.google.com/file/d/105drGG2qNJb33D7D_Xg0ghdSxlDaLNwY/view) | [大肥魚 V4.2 對嘴 Drive](https://drive.google.com/file/d/1L3cxhL6BGJ9YYiXK77cgeS9N-aiI-WuK/view) |
 
