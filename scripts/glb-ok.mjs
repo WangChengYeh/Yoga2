@@ -29,7 +29,7 @@ const pad = (s, n) => String(s).padEnd(n);
 console.log(path);
 for (const r of rows) console.log(`${r.ok ? ' ok ' : 'FAIL'}  ${pad(r.id, 18)} ${pad(r.value, 14)} ${pad(r.limit, 38)} ${r.what}`);
 // every part beside real women (docs/REAL_BODY.md): outside the range and not one already known on Luna is a rule not met
-const real = comparable(path) ? realBody(await loadCharacter(path), file, jpeg && (d => jpeg.decode(d, { maxMemoryUsageInMB: 1024 }))) : [];
+const real = comparable(path) ? realBody(await loadCharacter(path)) : [];
 console.log(real.length ? `\n和真人比，毫米：${HEAD.join(' ｜ ')}` : '\n和真人比：不比，真人數字都是女性的');
 for (const r of real) console.log(`${{ ok: ' ok ', FAIL: 'FAIL', wait: 'wait' }[r.state] || ' -- '}  ${pad(r.id, 18)} ${cells(r).join(' ｜ ').replaceAll('**', '')}`);
 // the outline of the knees, calves and seat, standing and at every hold
