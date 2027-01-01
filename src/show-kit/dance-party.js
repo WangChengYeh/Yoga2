@@ -470,7 +470,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           const label = song ? song.title : (STYLE_LABELS[style] || style);
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
-            const at = `${game.track}:`, shot = mvCamera(song, trackT, { aspect, round: n => (shotNow === at + n ? game.orbit : 0), still: reducedMotion(), facing: s => songDanceAt(song, s, dancer).d.yaw, where: bone => inShow(rig.where(bone, mvWhere)) });
+            const at = `${game.track}:`, shot = mvCamera(song, trackT, { aspect, round: n => (shotNow === at + n ? game.orbit : 0), still: reducedMotion(), room: camera?.room, facing: s => songDanceAt(song, s, dancer).d.yaw, where: bone => inShow(rig.where(bone, mvWhere)) });
             if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
             return { camera: shot.camera, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: { t: trackT, mv: true, has: () => false, meter: () => 0, mood: 'joy', part: trackT / song.duration } };
           }

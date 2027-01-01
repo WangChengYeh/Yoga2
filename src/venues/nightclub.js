@@ -49,10 +49,10 @@ export default {
     // Floating disco-ball starlight speckles drifting across the club walls (one instanced draw call inside an orbiting group).
     const dotsGroup = new THREE.Group(); p.group.add(dotsGroup);
     const dotMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.055, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8a6, emissiveIntensity: 1.6 }), 32);
-    const dummy = new THREE.Object3D();
+    const dummy = new THREE.Object3D(), dots = [];
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * Math.PI * 2, r = 4.6 + (i % 3) * .35, y = 1.1 + ((i * 7) % 11) * .32;
-      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r - .6); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r - .6); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix); dots.push(dummy.position.clone());
     }
     dotsGroup.add(dotMesh);
 
@@ -62,7 +62,7 @@ export default {
       const pivot = new THREE.Group(); pivot.position.set(x, 4.82, -.6); p.group.add(pivot);
       const housing = new THREE.Mesh(new THREE.CylinderGeometry(.11, .14, .26, 12), p.paint(0x1f2230, { metalness: .7, roughness: .3 }));
       const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.1, 18, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false }));
-      cone.position.y = -2.6; pivot.add(housing, cone); beams.push({ pivot, base: x * -.12 });
+      cone.position.y = -2.6; pivot.add(housing, cone); beams.push({ pivot, cone, base: x * -.12 });
     }
 
     // Hero DJ Booth Altar (z = -4.05): tiered riser, rounded black-and-gold console, twin spinning turntables, mixer panel.
@@ -127,11 +127,21 @@ export default {
       pinkConfetti.burst([1.6, 3.8, -1.2], { count: 48, speed: 2.4, up: 1.6, lifeTime: 1.9, at });
     }
 
-    return p.done({
+    // What flies and shines in the air never comes between the camera and her (the person, 2027-01-01: 「摄影机有的时候拍摄的角度前面会挡到物体」): told where the
+    // camera stands (coach/show/player.js, each frame), the drifting lights on its side of her shrink to nothing, and in the MV, whose camera comes close and goes
+    // round her, the beams there go out and the confetti falls on her far side. away(x, z): metres beyond her, seen from the camera.
+    let inMv = false; const clear = (x, from, to) => Math.max(0, Math.min(1, (x - from) / (to - from)));
+    const seen = ({ x: cx, z: cz }) => {
+      const far = Math.hypot(cx, cz) || 1, away = (x, z) => -(x * cx + z * cz) / far, turn = dotsGroup.rotation.y, c = Math.cos(turn), s = Math.sin(turn);
+      dots.forEach((d, i) => { dummy.position.copy(d); dummy.scale.setScalar(clear(away(d.x * c + d.z * s, d.z * c - d.x * s), 0, .8)); dummy.updateMatrix(); dotMesh.setMatrixAt(i, dummy.matrix); }); dotMesh.instanceMatrix.needsUpdate = true;
+      for (const { pivot, cone } of beams) { cone.getWorldPosition(dummy.position); cone.material.opacity = .12 * (inMv ? clear(away(pivot.position.x, pivot.position.z) * .5 + away(dummy.position.x, dummy.position.z) * .5, 1, 1.8) : 1); cone.visible = cone.material.opacity > .002; }
+      for (const { points } of [goldConfetti, pinkConfetti]) { points.rotation.y = inMv ? Math.atan2(cx, cz) : 0; points.scale.set(...(inMv ? [.45, 1, .3] : [1, 1, 1])); points.position.set(...(inMv ? [-cx / far * 2, 0, -cz / far * 2] : [0, 0, 0])); }
+    };
+    const hall = p.done({
       sky: 0x120a28,
       fog: [12, 34],
       update(t, { mv = false } = {}) {
-        discoGroup.rotation.y = t * .65;
+        inMv = mv; discoGroup.rotation.y = t * .65;
         dotsGroup.rotation.y = -t * .32;
         for (const v of platters) v.rotation.y = t * 3.5;
         for (const { bar, phase } of eqBars) {
@@ -147,5 +157,6 @@ export default {
         cyanLamp.intensity = 2.4 + Math.cos(t * 6.2) * .45;
       },
     });
+    return { ...hall, seen };
   },
 };

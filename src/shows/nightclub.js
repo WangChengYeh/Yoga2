@@ -378,7 +378,7 @@ export default danceParty({
   minutes: 10,
   songs: SONGS,
   enSongs: EN_SONGS,
-  camera: { tallDist: 4.9, dist: 4.0, y: 1.38 },
+  camera: { tallDist: 4.9, dist: 4.0, y: 1.38, room: { side: 3.05, front: 3.95 } }, // room: inside the tables (venues/nightclub.js: their tops begin 3.3 m out)
   // Glowing stage halo ring under Luna's feet shifting color with each song/dance style, plus twin orbiting neon stars.
   props({ THREE, group, where }) {
     const colors = [0xff3ba7, 0xff85c0, 0xb85cff, 0x1ce8ff, 0xffcf5c, 0xff6b6b];

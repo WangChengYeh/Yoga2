@@ -4,8 +4,9 @@
 //   turn: degrees round her, 0 in front, to her left +; far: metres before her; high: how high the camera stands; look: how high it looks; see: how much of
 //   the height it sees (degrees); each from the shot's first second to its last. at: what of her it follows ('Head', 'Hips'), and how closely (0 to 1).
 export const BEATS = 8, FEWEST = 4; // beats a shot lasts; a rest of a part shorter than this stays in the shot before it
-// No shot stands farther off than FARTHEST: the hall's drifting lights go round at 4 m, and one before the lens was as large as she is.
-export const FARTHEST = 3.9;
+// No shot stands farther off than FARTHEST, whatever distance the person chose for the lessons (「3D 相機遠近」 2 or 4 times put it 8 to 15 m off, behind the
+// hall's tables, ropes and drifting lights: the person, 2027-01-01: 「摄影机有的时候拍摄的角度前面会挡到物体」). REACH: the same from her eyes, for the player (stageCamera.laid).
+export const FARTHEST = 3.9, REACH = 4.2;
 export const SHOTS = Object.freeze({
   open: { turn: [-22, 0], far: [3.9, 3.7], high: [2.7, 1.4], look: [1.2, 1.0], see: 52, at: 'Hips', near: .4 },        // from over the floor down to her
   whole: { turn: [-16, 14], far: [3.9, 3.7], high: [1.2, 1.35], look: [.98, .98], see: 48, at: 'Hips', near: .6 },     // all of her, going round
@@ -19,6 +20,7 @@ export const SHOTS = Object.freeze({
 });
 const ROUND = ['whole', 'half', 'back', 'face', 'side', 'whole', 'face', 'half', 'back', 'side'];
 const SEE_WIDE = .8; // a screen on its side sees less of the height: she is as large there, with the hall beside her
+const ROUND_HER = 1.35; // radians from her front: the person's own turn of a shot ends at her side; past it the DJ's booth and the mirror ball would be before her
 const TURNED = .7; // radians: turned farther from the front than this, it is not her face that is seen
 const made = new WeakMap();
 
@@ -48,13 +50,16 @@ const mix = ([a, b], k) => a + (b - a) * k, fast = k => 1 - (1 - k) ** 4;
 /**
  * Where the camera is at t seconds of the song. aspect: the picture's width over its height; where(name): where that part of her is ({ x, y, z }, the
  * show's own metres); round(which): radians the person has turned that shot by; still: the phone asks for less motion: each shot stands where its middle is, and
- * nothing goes with the beat; facing: as shotsOf's. → { camera: { pos, look, fov }, shot: which one of the song's, name }.
+ * nothing goes with the beat; facing: as shotsOf's; room: { side, front }: how far from the hall's middle nothing stands (m; the show says it): the camera stays inside,
+ * nearer with a wider lens, so she is as large. → { camera: { pos, look, fov, reach }, shot: which one of the song's, name }.
  */
-export function mvCamera(song, t, { aspect = 1, where = () => ({ x: 0, y: 1, z: 0 }), round = () => 0, still = false, facing } = {}) {
+export function mvCamera(song, t, { aspect = 1, where = () => ({ x: 0, y: 1, z: 0 }), round = () => 0, still = false, facing, room = null } = {}) {
   const shots = shotsOf(song, facing), n = Math.max(0, shots.findIndex(s => t < s.to)), at = t >= (shots.at(-1)?.to ?? 0) ? shots.length - 1 : n, { name, from, to } = shots[at], S = SHOTS[name];
   const p = Math.min(1, Math.max(0, (t - from) / Math.max(.1, to - from))), k = still ? .5 : S.fast ? fast(p) : p; // even: it moves from cut to cut and never stands
   const beat = (t - (song.phase || 0)) * (song.bpm || 124) / 60, hit = still ? 0 : Math.max(0, 1 - (beat - Math.floor(beat)) * 3) ** 2; // a breath nearer on each beat
-  const her = where(S.at), x = her.x * S.near, z = her.z * S.near, turn = mix(S.turn, k) * Math.PI / 180 + round(at), far = mix(S.far, k) * (1 - .012 * hit);
+  const her = where(S.at), x = her.x * S.near, z = her.z * S.near, turn = Math.max(-ROUND_HER, Math.min(ROUND_HER, mix(S.turn, k) * Math.PI / 180 + round(at))), wanted = mix(S.far, k) * (1 - .012 * hit);
+  const sin = Math.sin(turn), cos = Math.cos(turn), far = room ? Math.min(wanted, (room.side - Math.sign(sin) * x) / Math.max(1e-6, Math.abs(sin)), (room.front - Math.sign(cos) * z) / Math.max(1e-6, Math.abs(cos))) : wanted;
+  const see = S.see * (aspect < 1 ? 1 : SEE_WIDE), fov = far < wanted ? Math.atan(Math.tan(see * Math.PI / 360) * wanted / far) * 360 / Math.PI : see;
   const look = S.at === 'Head' ? her.y * S.near + mix(S.look, k) * (1 - S.near) : mix(S.look, k), high = mix(S.high, k);
-  return { camera: { pos: [x + Math.sin(turn) * far, high, z + Math.cos(turn) * far], look: [x, look, z], fov: S.see * (aspect < 1 ? 1 : SEE_WIDE) }, shot: at, name };
+  return { camera: { pos: [x + sin * far, high, z + cos * far], look: [x, look, z], fov, reach: REACH }, shot: at, name };
 }
