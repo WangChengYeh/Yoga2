@@ -1,44 +1,84 @@
-// Luna's other clothes (issue 811: 「要連續按幾下…Luna 也要按好幾下」): seven quick taps on her and she has changed, seven
-// more and she is back, only in the Cosplay 館 (「只有在cosplay 館點 Luna 才會切換」): room() is true there. Her clothes are painted on her body's picture, so an outfit is another picture for the material
-// 'Body', nothing else of her changes. This module owns which one she wears: counting the taps, the picture, and
-// remembering it on this device. Only Luna has it; another coach is left alone (coach() is null).
+// Luna's Cosplay outfits. Seven quick taps toggle the sporty picture (issue 811).
+// The 01 choice in the wardrobe also changes the surface under the garment (issue 3092).
+// Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
 import { net as theNet } from '../../devices/net/index.js?v=0.21.30';
-import { SPORTY, coachFile } from './coaches.js?v=0.21.30';
+import { PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.30';
 import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.30';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];
 const decodePicture = data => createImageBitmap(new Blob([data], { type: 'image/jpeg' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); // as GLTFLoader does
 
+// Each row holds a Body vertex index, position and normal in bind space.
+// The pose rig restores some of these points from its own copy on every frame.
+// Move that copy by the same amount and save just the affected rows for undo.
+function fitPetal(geometry, rows) {
+  const { position, normal } = geometry.attributes;
+  if (!rows.length || rows.some(row => {
+    const [i, x, y, z] = row;
+    return row.length !== 7 || !row.every(Number.isFinite) || !Number.isInteger(i) || i < 0 || i >= position.count ||
+      Math.hypot(position.getX(i) - x, position.getY(i) - y, position.getZ(i) - z) > .035;
+  })) throw new Error('Outfit does not fit this Luna');
+  const undo = [];
+  for (const [name, attribute, start] of [['position', position, 1], ['normal', normal, 4]]) {
+    const base = geometry.userData.lunaBend?.base[name];
+    const slots = new Map(base ? Array.from(base.at, (i, k) => [i, k * 3]) : []);
+    for (const row of rows) {
+      const i = row[0], at = i * 3, k = slots.get(i);
+      const old = attribute.array.slice(at, at + 3), saved = k === undefined ? null : base.to.slice(k, k + 3);
+      for (let c = 0; c < 3; c++) {
+        const value = row[start + c];
+        if (saved) base.to[k + c] += value - old[c];
+        attribute.array[at + c] = value;
+      }
+      undo.push(() => { attribute.array.set(old, at); if (saved) base.to.set(saved, k); });
+    }
+    attribute.needsUpdate = true;
+  }
+  return () => { for (const restore of undo) restore(); position.needsUpdate = normal.needsUpdate = true; };
+}
+
 /** coach() → Luna's model, or null. room(): where she changes. limit(): the longest side a picture may have here. tell(text): a line for the person, '' takes it away. */
 export function createOutfit({ camera, coach, room = () => true, height = () => globalThis.innerHeight || 800, limit = () => Infinity, tell = () => {}, storage = globalThis.localStorage, net = theNet, decode = decodePicture,
   now = () => performance.now(), later = setTimeout, onRuntime = () => {}, onFailure = () => {} }) {
-  let count = 0, last = -Infinity, plain = null, worn = false, busy = null, line = 0;
+  let count = 0, last = -Infinity, plain = null, undoShape = null, worn = null, busy = null, line = 0;
   const say = (text, ms = 2500) => { const mine = ++line; tell(text); if (text) later(() => { if (mine === line) tell(''); }, ms); };
-  const read = () => { try { return storage?.getItem(OUTFIT_KEY) === 'sporty'; } catch { return false; } };
-  const keep = on => { try { if (on) storage?.setItem(OUTFIT_KEY, 'sporty'); else storage?.removeItem(OUTFIT_KEY); } catch { /* blocked: until the page closes */ } };
-  const body = () => { let found = null; coach()?.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Body') found = m; }); return found; };
+  const read = () => { try { const id = storage?.getItem(OUTFIT_KEY); return [SPORTY, PETAL].find(g => g.id === id); } catch { return null; } };
+  const keep = () => { try { if (worn) storage?.setItem(OUTFIT_KEY, worn.id); else storage?.removeItem(OUTFIT_KEY); } catch { /* blocked: until the page closes */ } };
+  const body = () => { let found = null; coach()?.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Body') found = o; }); return found; };
   // A picture of another size needs a texture of its own: the card keeps the size of the first one.
   function paint(material, image) {
     const fresh = new Map();
     for (const slot of SLOTS) { const old = material[slot]; if (!old) continue; if (!fresh.has(old)) { const t = old.clone(); t.source = new THREE.Source(image); t.needsUpdate = true; fresh.set(old, t); } material[slot] = fresh.get(old); }
     for (const old of fresh.keys()) old.dispose();
   }
-  async function change(sporty) {
-    const material = body(); if (!material?.map) return false;
-    if (sporty) {
-      const image = await decode(await net.get(coachFile(SPORTY.file, SPORTY.sha), { bytes: SPORTY.bytes, what: 'Picture' }));
-      const here = body(); if (!here?.map) return false;
-      if (!worn) plain = here.map.image;
-      paint(here, image); fitModelTextures({ traverse: f => f({ material: here }) }, limit());
-    } else if (worn && plain) { paint(material, plain); plain = null; }
-    worn = sporty; return true;
+  // A requested outfit is committed only on the same Luna. A late download must
+  // not change a coach after leaving the room, or win against a newer request.
+  async function change(next, restoring = false) {
+    const mesh = body(), material = [mesh?.material].flat().find(m => m?.name === 'Body'); if (!material?.map || (!restoring && !room())) return false;
+    const request = {}; busy = request;
+    try {
+      if (next) {
+        const get = asset => net.get(coachFile(asset.file, asset.sha), { bytes: asset.bytes, what: 'Picture' });
+        const rows = next.shape ? JSON.parse(new TextDecoder().decode(await get(next.shape))) : null;
+        const image = await decode(await get(next));
+        if (busy !== request || mesh !== body() || (!restoring && !room())) { image.close?.(); return false; }
+        if (rows && !undoShape) undoShape = fitPetal(mesh.geometry, rows);
+        if (!worn) plain = material.map.image;
+        paint(material, image); fitModelTextures({ traverse: f => f({ material }) }, limit());
+      } else if (worn && plain) { paint(material, plain); plain = null; }
+      if (!next?.shape) { undoShape?.(); undoShape = null; }
+      worn = next;
+      if (!restoring) keep();
+      return true;
+    } catch (error) {
+      onFailure('scene', 'OUTFIT_FAILED', { stage: next?.id || 'plain', error }); return false;
+    } finally { if (busy === request) busy = null; }
   }
-  const doing = work => (busy ||= work().catch(error => { onFailure('scene', 'OUTFIT_FAILED', { stage: 'sporty', error }); return false; }).finally(() => { busy = null; }));
   async function toggle() {
     const sporty = !worn; if (sporty) say('換衣服…', 60000);
-    const done = await doing(() => change(sporty)); if (done) keep(sporty);
+    const done = await change(sporty ? SPORTY : null);
     onRuntime('outfit', { phase: done ? 'changed' : 'failed', code: sporty ? 'sporty' : 'plain' });
     say(done ? (sporty ? '換上運動裝了！再連點 7 下就換回來。' : '換回原本的衣服了。') : '衣服沒有換成，網路好一點再試一次。', 3500); return done;
   }
@@ -49,7 +89,10 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
     return x > l - 14 / wide && x < r + 14 / wide && y > b - 14 / high && y < t + 14 / high;
   }
   return {
-    get sporty() { return worn; },
+    get sporty() { return worn === SPORTY; },
+    get petal() { return worn === PETAL && Boolean(coach()); },
+    get canChoose() { return Boolean(room() && coach()); },
+    setPetal(on) { return change(on ? PETAL : null); },
     /** A tap at −1…1 across and up. True: it was for her clothes. The first is left to whatever else is there (a door behind her). */
     tap(x, y) {
       if (!room() || !on(x, y)) { count = 0; return false; }
@@ -59,8 +102,15 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
       return count > 1;
     },
     /** She has just come: in what she wore last time. */
-    async arrive() { worn = false; plain = null; return read() ? doing(() => change(true)) : false; }, // a new model is in its own picture (issue 1107: changed where she is)
+    async arrive() {
+      undoShape?.(); undoShape = null; busy = null; count = 0; worn = null; plain = null;
+      const saved = read(); return saved ? change(saved, true) : false;
+    }, // a new model is in its own picture (issue 1107: changed where she is)
     /** Her pictures were read again after a lost 3D (scene.js refreshCoachTextures): those are the plain ones. */
-    async refreshed() { if (!worn) return false; worn = false; return doing(() => change(true)); },
+    async refreshed() {
+      const saved = worn || read();
+      undoShape?.(); undoShape = null; worn = null; plain = null;
+      return saved ? change(saved, true) : false;
+    },
   };
 }

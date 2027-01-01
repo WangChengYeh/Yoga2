@@ -1,0 +1,129 @@
+// Cosplay's 01 selection uses the same wardrobe on the web and in store builds.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { Texture } from 'three';
+import { PETAL } from '../src/coach/model/coaches.js';
+import { createClothes } from '../src/coach/model/clothes.js';
+import { createOutfit, OUTFIT_KEY } from '../src/coach/model/outfit.js';
+import { createWardrobe } from '../src/flow/wardrobe.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { coachMotionAt } from '../src/coach/lesson/course.js';
+import { loadCharacter } from './helpers/character.js';
+
+const asset = g => readFileSync('public/coaches/' + g.file);
+const rows = JSON.parse(asset(PETAL.shape));
+function memory() {
+  const data = new Map();
+  return { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
+}
+
+async function setup(storage = memory()) {
+  const model = await loadCharacter();
+  let mesh;
+  model.traverse(o => { if (o.material?.name === 'Body') mesh = o; });
+  const plain = { width: 4, height: 4 }, picture = { width: 8, height: 8 };
+  mesh.material.map = mesh.material.emissiveMap = new Texture(plain);
+  const pose = prepareStandingCoach(model);
+  const stand = () => pose(0, 'y1-mountain', coachMotionAt('y1-mountain', 0));
+  stand();
+  const { position, normal } = mesh.geometry.attributes;
+  const state = { room: false, current: model, requests: [], fail: false };
+  const net = { async get(url) {
+    state.requests.push(url);
+    if (state.fail) throw new Error('offline');
+    const file = [PETAL, PETAL.shape].find(g => url.includes(g.file));
+    return file ? asset(file) : new Uint8Array();
+  } };
+  const outfit = createOutfit({ storage, net, room: () => state.room, coach: () => state.current, decode: async () => picture });
+  const clothes = createClothes({ storage, net, lunaOutfit: () => outfit, decode: async () => new Texture() });
+  const wardrobe = createWardrobe({ clothes });
+  const pick = text => wardrobe.choose(wardrobe.view.options.findIndex(o => o.text === text));
+  const shape = () => rows.map(([i]) => [position.getX(i), position.getY(i), position.getZ(i)]);
+  const normals = () => rows.map(([i]) => [normal.getX(i), normal.getY(i), normal.getZ(i)]);
+  const before = shape(), beforeNormals = normals();
+  await clothes.arrive(model);
+  await outfit.arrive();
+  return { wardrobe, clothes, outfit, pick, model, state, pose, stand, shape, normals, before, beforeNormals, storage, mesh, plain, picture };
+}
+
+test('issue 3092: shipped texture and mesh rows are versioned together, only the front of the chest and abdomen moves', () => {
+  for (const g of [PETAL, PETAL.shape]) {
+    const data = asset(g);
+    assert.equal(data.length, g.bytes);
+    assert.ok(createHash('sha256').update(data).digest('hex').startsWith(g.sha));
+  }
+  assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
+  for (const side of [-1, 1]) {
+    const half = rows.filter(([, x]) => Math.sign(x) === side);
+    const peak = half.reduce((a, b) => a[3] > b[3] ? a : b);
+    assert.ok(peak[2] > 1.15 && peak[2] < 1.155);
+    const abdomen = half.filter(([, x, y]) => Math.abs(x) < .016 && y >= 1.01 && y <= 1.08);
+    assert.ok(new Set(abdomen.map(r => r[2])).size >= 2);
+    const depths = abdomen.map(r => r[3]);
+    assert.ok(Math.max(...depths) - Math.min(...depths) < .001);
+  }
+  for (const [, x, y, z, nx, ny, nz] of rows) {
+    assert.ok(Math.abs(x) < .16 && y > .965 && y < 1.305 && z > .02);
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
+  }
+});
+
+test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and picture through poses, exit and restart, and resets in Cosplay', async () => {
+  const a = await setup();
+  assert.deepEqual(a.state.requests, []);
+  assert.equal(await a.clothes.wear('top', PETAL.id), false);
+  a.state.room = true;
+  a.wardrobe.enter();
+  assert.ok(!a.wardrobe.view.options.some(o => o.text === '我的造型'));
+  const bottom = a.clothes.all('bottom')[0];
+  await a.clothes.wear('bottom', bottom.id);
+  await a.clothes.wear('top', 'star-tee');
+  await a.pick('換衣服');
+  assert.equal(await a.pick(PETAL.name), true);
+  assert.equal(a.wardrobe.view.options.find(o => o.text === PETAL.name).lacks, '穿著');
+  assert.equal(a.mesh.material.map.image, a.picture);
+  assert.equal(a.mesh.material.emissiveMap.image, a.picture);
+  assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
+  const changed = a.shape();
+  assert.deepEqual(changed, rows.map(r => r.slice(1, 4)));
+  assert.notDeepEqual(changed, a.before);
+  a.state.room = false;
+  a.pose(13, 'y1-squat', coachMotionAt('y1-squat', 13));
+  a.stand();
+  assert.deepEqual(a.shape(), changed);
+  assert.equal(await a.clothes.wear('top'), false);
+  const b = await setup(a.storage);
+  assert.deepEqual(b.clothes.worn('top'), PETAL);
+  assert.equal(b.clothes.worn('bottom'), bottom);
+  assert.deepEqual(b.shape(), changed);
+  b.state.room = true;
+  b.wardrobe.enter();
+  await b.pick('換衣服');
+  assert.equal(await b.pick('原本的衣服'), true);
+  b.stand();
+  assert.deepEqual(b.shape(), b.before);
+  assert.deepEqual(b.normals(), b.beforeNormals);
+  assert.equal(b.mesh.material.map.image, b.plain);
+  assert.equal(b.clothes.worn('bottom'), bottom);
+  assert.ok(!b.storage.getItem(OUTFIT_KEY));
+});
+
+test('issue 3092: leaving before a download finishes, offline, and other coaches never get the 01 changes', async () => {
+  const a = await setup();
+  a.state.room = true;
+  a.state.fail = true;
+  assert.equal(await a.clothes.wear('top', PETAL.id), false);
+  a.state.fail = false;
+  const pending = a.clothes.wear('top', PETAL.id);
+  a.state.room = false;
+  assert.equal(await pending, false);
+  assert.deepEqual(a.shape(), a.before);
+  assert.equal(a.mesh.material.map.image, a.plain);
+  a.state.room = true;
+  a.state.current = null;
+  await a.clothes.arrive(a.model, '阿中');
+  assert.ok(!a.clothes.all('top').some(g => g.id === PETAL.id));
+  assert.equal(await a.clothes.wear('top', PETAL.id), false);
+});
