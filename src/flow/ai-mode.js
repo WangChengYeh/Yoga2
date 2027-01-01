@@ -4,7 +4,7 @@
 //   cloud  an AI in the cloud does (cloud-switch.js), through the relay or the owner's host
 // To choose one is to turn it on, after its consent; who does not agree stays with what was chosen before. The one before is really off before another is on (remote.js, asks).
 // What is on is read from the ways themselves, so there is no second place that could say something else. A way this app does not have is not listed.
-import { el } from '../devices/display/dom.js?v=0.21.10';
+import { el } from '../devices/display/dom.js?v=0.21.11';
 
 export function setupAIMode({ document, wifi = null, cloud = null, web = false, onRuntime = () => {}, picked = () => {} /* another one was chosen, or tried */ }) {
   const card = el(document, 'ai-mode'); if (!card || !(wifi || cloud)) return null;
