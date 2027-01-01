@@ -2,11 +2,11 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { sourceText } from '../../devices/language/index.js?v=0.21.30';
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.21.30';
-import { el, all, spans } from '../../devices/display/dom.js?v=0.21.30';
-import { onDocument } from '../../devices/touch/index.js?v=0.21.30';
-import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.21.30';
+import { sourceText } from '../../devices/language/index.js?v=0.21.31';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.21.31';
+import { el, all, spans } from '../../devices/display/dom.js?v=0.21.31';
+import { onDocument } from '../../devices/touch/index.js?v=0.21.31';
+import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.21.31';
 export { SAFETY_LINE };
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
 const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);

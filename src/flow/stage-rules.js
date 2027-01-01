@@ -1,5 +1,5 @@
 // Three of app.js's stage rules, moved out (#1785) so tests/app-wiring.test.js runs them.
-import { HER_LINE } from './her-line.js?v=0.21.30';
+import { HER_LINE } from './her-line.js?v=0.21.31';
 
 // The person may turn and zoom the 3D once it is ready, but not while her glide to the mat runs (it gives way at their touch,
 // endGlide) or while a live game steers with the finger.
