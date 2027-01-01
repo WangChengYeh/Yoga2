@@ -25,7 +25,7 @@
 | iPhone、Mac、Windows 的原生程式 | Agent 1 | CI 不編 App，所以在 Mac 上編過、在一台裝置或模擬器上打開，試改到的那一項，**試過才按自動合併** | 下一次 App 版（第 5 條） |
 | Android 的原生程式 | Agent 2 | 同上，用一支手機或模擬器 | 下一次 App 版（第 5 條） |
 | 教練的模型（GLB） | ChatGPT | 那位教練的驗收（第 21 條） | 合併就上網頁，不用等發版；App 跟下一次 App 版 |
-| 夜總會的歌、舞、對嘴 | Gemini | `node --test tests/dance*.test.js tests/nightclub-english.test.js tests/mv-mode.test.js`，再把改到的那首在瀏覽器看完；聲音晚上不能放（第 9 條），先上線，白天再聽 | 跟網頁一起發；MV 影片公開到 YouTube 要 ChengYeh 同意 |
+| 夜總會、MV 模式、YouTube 的 MV：歌、舞、對嘴、鏡頭（同一套系統） | Gemini | `node --test tests/dance*.test.js tests/nightclub-english.test.js tests/mv-mode.test.js`，再把改到的那首在瀏覽器看完；聲音晚上不能放（第 9 條），先上線，白天再聽 | 跟網頁一起發；MV 影片公開到 YouTube 要 ChengYeh 同意 |
 | Cosplay 的主機程式 | ChatGPT | `AGENTS.md` 寫的主機測試 | Agent 1 按合併（第 11 條）；重開主機先問 ChengYeh |
 | 文件 | 改行為的人，同一個 PR | `npm run check` | 合併就好，不用發版 |
 
@@ -47,7 +47,7 @@
 | Agent 2 | Android 原生（`android/`）；兩支 Android 手機上的測試，網頁和 App 都是；發版之後網頁的完整測試（Agent 1 才能專心修和發版） | 兩支 Android 手機（OnePlus、Pixel 7，只有它用）、Android 模擬器 |
 | Agent 3 | **內容的正確**（人 2026-12-25：「Agent 3 就是負責內容的正確」）：人看到、聽到、跟著做的東西對不對。瑜伽動作：找可靠的教學資料，一個一個核對每個動作的進入、停留、離開、呼吸、口令、注意事項和三位教練的姿勢，修到對（`src/courses/`、`course-packs/`、姿勢的程式、[POSE_REVIEW.md](POSE_REVIEW.md)）。教練的模型（人 2026-12-25：「Agent 1 就是太忙，agent 3 幫忙GLB 的事」）：把看到的毛病寫進 issue；**模型、檢查程式和標準（[GLB_TESTS.md](GLB_TESTS.md)）都由 ChatGPT 處理，Agent 3 不改；發版是 Agent 1** | 這台 Mac 的瀏覽器，只用來看動作（`npm run test:pose-review`、`npm run test:pictures`）；不碰手機 |
 | ChatGPT | **管 GLB，從開發、測試到交出來**（人 2026-12-31）。**大肥魚的外型有問題，就是找 ChatGPT**（人 2027-01-01）：模型、裙子（含 `src/coach/lesson/skirt.js`）、蕾絲、圍裙、臉、嘴型、衣服和身體互相穿過。只有大肥魚有的歸 ChatGPT；每位教練都有的是共用的姿勢程式，歸 Claude；歌和舞步歸 Gemini。**只做 3D GLB，和產生 GLB 的程式**（人 2026-12-26：「ChatGPT 只出 3D GLB 以及出3DGLB 的script」）：Luna 等教練的模型、做模型的程式（`tools/coach-glb/`）、Cosplay 館把玩家照片做成 GLB 的那段（範圍見 `AGENTS.md`）。Body Lab 量測與修補工具、相關流程文件也由 ChatGPT 維護。其餘說明文件、正式測試、發布檢查、參考圖和 App 由我們的 agent 做。工作從標題有 `[ChatGPT]` 的 issue 來（第 20 條），自己檢查過才送 PR；**所有內建教練的 GLB、Body Lab 工具和相關流程文件驗證通過就直接合併（第 21 條）。主機程式依第 11 條辦理，發版由 Agent 1 負責** | 不碰手機，也不碰主機的啟動、網址和重開（那是 Claude 的） |
-| Gemini | **夜總會和 MV，到 YouTube 上線**（人 2026-12-31）：夜總會的歌、舞和對嘴（`src/show-kit/dance-party.js`、`scripts/nightclub-job.mjs`），MV（[DANCE_MV.md](DANCE_MV.md)）和上傳 YouTube。App 不由它發版；教練的模型要改，開 `[ChatGPT]` 的 issue | 不碰手機，也不碰主機的啟動、網址和重開 |
+| Gemini | **夜總會、MV 模式和 YouTube 的 MV，三個是同一套系統，全部歸 Gemini，到 YouTube 上線**（人 2026-12-31；2027-01-01：「把所有的MV 都交給Gemini 負責」「跟夜總會是同一套系統」）：歌、舞、對嘴、鏡頭、字幕、舞台、面板和它們的測試。檔案：`src/show-kit/dance-party.js`、`src/show-kit/mv-camera.js`、`src/shows/nightclub.js`、`src/venues/nightclub.js`、`scripts/render-dance-mv.mjs`、`scripts/nightclub-job.mjs`、`tests/mv-mode.test.js`、`tests/buildings/nightclub.test.js`；做法和檢查在 [DANCE_MV.md](DANCE_MV.md)。App 不由它發版；教練的模型要改，開 `[ChatGPT]` 的 issue | 不碰手機，也不碰主機的啟動、網址和重開 |
 | 主頻道的 Claude（統籌） | 找問題、分工、把要求寫清楚；**不審 PR、不合併、不發版、不改 Luna 的模型** | 不碰手機 |
 
 怎麼合作（人 2026-12-25：「你怎么跟底下的 Cloud Code 的 agent 合作，你怎么跟 Chat GPT 合作，哦，没有合作就没有生产力呀」「主要在分工里怎么分工，没写哦」；語音辨識，Cloud Code 就是 Claude Code）：
@@ -121,9 +121,25 @@
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
 
+- **同一件事只做一份，每個 agent 都一樣**（人 2027-01-01：「同一個app 還弄兩套」）：要做新的功能或模式，先找現有的那一份（鏡頭、歌、字幕、對嘴、檢查），拿來用，不夠就把它加寬，不在旁邊另外寫一份。別人負責的，請負責的人加寬。
 - 人的原話：「不該有例外」「已一套邏輯做事才不會有一堆bug」（issue 907，2026-12-17）、「把rule 定好，一套規則」（2026-12-19）、「物理世界沒有的限制通通拿掉」（2026-12-19）、「文件寫清楚有那些rule」（2026-12-19）。
 - 要改規則：先改這份文件，再改「規則在哪」那個檔案，「測試」欄的測試跟著改。不在別的檔案加特例。
 - 誰擁有哪個狀態（時間、關卡、表演……）見 `docs/MODULES.md` 的「已經定下來的擁有者」；各模組的細節也在那裡。
+
+## 基本檢查
+
+每一位教練、每一套衣服、每一首歌、每一堂課、每一場表演都要過這四項（人 2027-01-01：「对啊，这些基本的 check 都要建立啊」）。新的教練、造型、歌、表演或模式，上線前自己先跑改到的那一項；清單寫在 `scripts/basic-checks.mjs`，單獨跑是 `npm run test:basic -- --only 鏡頭`。
+
+| 項目 | 什麼叫過 | 測試 | 什麼時候跑 | 誰負責 |
+|---|---|---|---|---|
+| **鏡頭：關卡的表演** | 每場表演從頭到尾，直的和橫的，場地的東西不擋住教練的頭、上半身或半個身體（她手上拿的不算；看房時腳在流理台後面不算） | `scripts/screen-pictures.mjs --in-the-way`；量法 `tests/sight.test.js`、`tests/screen-pictures.test.js` | 量法每個 PR；整場看完要幾分鐘，只在完整測試 | Claude |
+| **鏡頭：夜總會、MV 模式、YouTube 的 MV** | 每首歌每個鏡位，「3D 相機遠近」每一種，教練前面沒有東西（[DANCE_MV.md](DANCE_MV.md)「鏡頭前面不擋東西」） | `mv-shots.mjs`（還沒進 `main`，#3040） | 完整測試 | Gemini |
+| **外型** | 手腳不穿過身體和衣服，裙邊整圈都在。**查哪幾個動作，由那個模式自己訂**（人 2027-01-01：「外型在哪個動作需要檢查是MV 要MV 訂，是瑜伽需要瑜伽訂，選美需要選美訂」）：歌和表演寫 `keyPoses`，課寫 `checkAt`，放在自己的資料裡，沒寫就不過。檢查程式只有一支，讀全部的清單 | `tests/looks.test.js`、`tests/looks-big-head.test.js`、`tests/skirt.test.js`、`tests/skin-check.test.js`、`tests/body-through.test.js` | 每個 PR | 歌的清單：Gemini；課、選美、其他表演的清單和檢查程式：Claude；修外型：ChatGPT |
+| **動作** | 每一課停留的姿勢、每支舞的定點，手腳在該在的地方；轉身時腳跟著腰 | `tests/pose-knowledge.test.js`、`tests/pose-references.test.js`、`tests/dance-key-poses.test.js`、`tests/dance-hips.test.js` | 每個 PR | Claude |
+| **聲音** | App 不切掉別的 App 的音樂、通話和麥克風 | `tests/sound-with-calls.test.js`、`tests/call-release.test.js`；真的手機上再試一次（第 15 條） | 每個 PR | Claude |
+
+- **合併和網頁發版，只測改到的**；**送商店的那一版，完整測試要整個過，這四項都在裡面**（人 2027-01-01：「快速的改完之后，你就可以 merge 进去了。然后就可以 Web release，这个没问题。但是你最终你就是要有完整的测试」）。還沒做好的檢查，完整測試會寫「還沒有這支檢查」，算沒過。
+- **加一項檢查**：在 `scripts/basic-checks.mjs` 加一行，上面的表也加。不到 5 秒的放 `unit`，要開瀏覽器畫圖的放 `run`。
 
 ## 鏡頭
 

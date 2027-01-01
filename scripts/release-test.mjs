@@ -10,7 +10,7 @@
 //   in order: walk to its door, its whole show with its own sound (the coach driven, 回地圖 at the
 //   top, no course bar), then its yoga lesson to the end (the course bar), the result, and out:
 //   by 回地圖 at the top (out of its door) or by 下一關 (through the map) → 回瑜伽館 walks into the
-//   hall → the levels' own self-test. All along: no exception, no failed request, one pack per
+//   hall → the levels' own self-test → 「基本檢查」 (scripts/basic-checks.mjs: camera, looks, poses, sound, of every coach; phone size only, once is enough). All along: no exception, no failed request, one pack per
 //   place and no loose pool files, the page's version is the release's.
 // Runs after a release, behind the work; a version sent to a store needs its result (docs/RULES.md 「工作方式」 6 and 12);
 // no release waits for it. About 15 minutes.
@@ -20,11 +20,13 @@
 //   node scripts/release-test.mjs --issues     only up to the issue checks (a few minutes), for a new issue case
 //   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
 //                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
+//   --no-basic: without 「基本檢查」 (they run alone with npm run test:basic); such a run is not the whole test
 //   node scripts/release-test.mjs --memory     only whether the memory comes back (docs/BUILD-TEST.md 「記憶體有沒有放掉」)
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
 import { closeWithTool } from './close-with-tool.mjs';
+import { basicChecks } from './basic-checks.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
 import { EARS, FACE } from './stand-in-media.mjs';
 import { openSync } from 'node:fs';
@@ -1085,6 +1087,8 @@ try {
   browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
+// 7. 「基本檢查」 (docs/RULES.md), after the page's own browser is closed: each opens its own.
+if (!attach && !desktop && !issuesOnly && !memoryOnly && !only && !process.argv.includes('--no-basic')) for await (const r of basicChecks()) check(r.name, r.ok, r.detail);
 const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks, aways, standInMedia: standIn };
 await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);

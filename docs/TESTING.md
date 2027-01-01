@@ -86,6 +86,18 @@ iPhone、Mac 的 Swift 聲音程式（`ios/Yoga2/`、`mac/Yoga2/` 的錄音、�
 
 還沒有直接測試：`coach/watch/pose-worker.js`（背景執行緒的接線）。
 
+## 基本檢查
+
+鏡頭、外型、動作、聲音四項，每位教練、每首歌、每堂課、每場表演都要過；哪一支測試查哪一項、誰負責，在 [RULES.md](RULES.md)「基本檢查」。清單是 `scripts/basic-checks.mjs`：
+
+```sh
+npm run test:basic                      # 四項全部；鏡頭要開瀏覽器，每位教練看完每場表演，最久
+npm run test:basic -- --only 外型,動作   # 只跑這兩項，不到一分鐘
+CHROMIUM_BIN=… node scripts/screen-pictures.mjs --in-the-way --levels 4 --coach orange   # 只看一關、一位教練的鏡頭
+```
+
+合併和網頁發版只測改到的；送商店的那一版，完整測試（`npm run test:release`）要整個過，這四項接在它的最後面，在裡面。
+
 ## 測試不出聲
 
 測試不出聲，一定要出聲的只在白天跑，規則在 [RULES.md](RULES.md)「工作方式」第 9 條。腳本開的 Chrome 都帶 `--mute-audio`；教練念字是系統在說，這個參數不一定管得到，所以在 Mac、App 和手機瀏覽器裡，頁面載入前 `scripts/silent-page.mjs` 都先把頁面的音樂、音效和教練的聲音設成音量 0（還是照常播放，時間照走，所以「聲音有沒有在播」照樣測得到），手機的媒體音量也設成 0，結束放回。`tests/silent-tests.test.js` 會擋住沒靜音的新腳本。

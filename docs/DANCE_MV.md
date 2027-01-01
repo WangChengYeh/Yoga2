@@ -6,6 +6,44 @@
 
 ---
 
+## 一套系統，三種放法（人 2027-01-01）
+
+人的原話：「把所有的MV 都交給Gemini 負責」「要是同一套系統」「跟夜總會是同一套系統」「為什麼鏡頭需要兩套？」「同一個app 還弄兩套」。
+
+夜總會是底。App 的 **MV 模式**和上傳 YouTube 的 **MV**，是夜總會的兩種放法，不是旁邊另外的東西。歌的資料、舞、對嘴、鏡頭、字幕、舞台各只有一份，改一個地方三邊一起變；要加東西就加在那一份。全部歸 Gemini。
+
+| 檔案 | 是什麼 |
+|---|---|
+| `src/shows/nightclub.js` | 每首歌的資料：BPM、第一拍、段落、歌詞、定點 `keyPoses` |
+| `src/venues/nightclub.js` | 舞台、燈、光束、飄的光點、紙片 |
+| `src/show-kit/dance-party.js` | 派對和 MV 模式：歌單、段落接成舞步（`songDanceAt`）、對嘴、字幕、面板 |
+| `src/show-kit/mv-camera.js` | 一首歌的哪一秒是哪個鏡位 |
+| `src/coach/watch/sing-mouth.js` | 對嘴 |
+| `scripts/render-dance-mv.mjs` | 算 YouTube 的影片 |
+| `scripts/nightclub-job.mjs` | 客製舞曲的製作 |
+| `tests/mv-mode.test.js`、`tests/buildings/nightclub.test.js`、`tests/sing-mouth.test.js`、`tests/dance*.test.js` | 測試 |
+
+**還沒合成一份的**：派對的鏡頭寫在 `dance-party.js`，算圖的鏡頭、舞步接法、光圈和字幕寫在 `render-dance-mv.mjs`，都跟上面那一份重複。逐項的清單和做完的標準在 #3040。要改鏡頭或字幕，先把它們合起來，不要三邊各改一次。
+
+### 鏡頭前面不擋東西
+
+教練前面不能有場地的東西，這是每首歌的基本檢查（[RULES.md](RULES.md)「基本檢查」）：每首歌的每個鏡位，直的和橫的，「3D 相機遠近」每一種（0.25 到 4 倍），每位教練，手指轉過也算；派對、MV 模式、算出來的影片都一樣。舞台上會擋到的有五種：飄的光點（離中間 4.6–5.3 公尺繞圈）、彩色光束、紙片、沙發和桌子（3.3 公尺外）、圍繩。
+
+量的程式是 `mv-shots.mjs`（放在 `scripts/`），現在在分支 `claude/mv-clear-shots`，還沒進 `main`；那個分支也有做到一半的修法。不用先 build，有 Chrome 就能跑（`CHROMIUM_BIN` 可以指定）：
+
+```bash
+node scripts/mv-shots.mjs --coach luna,man,orange,da-fei-yu --zoom 1,2,4              # 每首歌、每個鏡位、直橫
+node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1       # 手指轉過；光點飛得快，最後一次看密一點
+```
+
+它印出歌、第幾秒、被什麼擋、蓋住她多少，最嚴重的畫在 `test-results/mv-shots/`；有一個被擋就以 1 結束。進了 `main`，完整測試自己會跑它（`scripts/basic-checks.mjs`）；在那之前，完整測試這一項寫「還沒有這支檢查（Gemini）」，不算過。
+
+### 每首歌訂自己的定點
+
+`keyPoses: [['指天', 32.4], …]`（`[動作名稱, 第幾秒]`，照時間排）寫在 `src/shows/nightclub.js` 那首歌的資料裡，跟 `bpm`、`sections`、`lyrics` 放在一起。每個段落至少一個，定格（`freezeBeat`）和結尾一定要有；轉身、踢腿、蹲低、手貼身體的優先。外型的檢查讀它，四位教練都跑，不另外寫檢查。現有八首還沒有，新的歌沒有就不過。外型要修，開 `[ChatGPT]` 的 issue。
+
+---
+
 ## 現有內建歌單與成品總覽（共 8 首原創舞曲）
 
 ![大肥魚 V4.2 對嘴版《City Flow》1080×1920 3D 夜總會 MV 八格抽幀驗收](images/da-fei-yu-english-mv.jpg)
@@ -166,6 +204,7 @@ node scripts/render-dance-mv.mjs \
    - `docs/examples/<id>/{<id>.mp3,song.json,choreo.json,lyrics.srt,prompt.txt}`。
 2. **串接歌單與雙語**：
    - 更新 [src/shows/nightclub.js](../src/shows/nightclub.js)（中文進 `SONGS`、英文進 `EN_SONGS`）。
+   - 每首歌寫自己的定點 `keyPoses`（見上面「每首歌訂自己的定點」）。
    - 更新 [src/devices/language/en/town.js](../src/devices/language/en/town.js) 補齊所有新增中文顯示字串的英譯（否則 `tests/english.test.js` 會擋下）。
 3. **重打包資源並同步文件大小**：
    - 依現有打包腳本重產 `packs/nightclub.bin` 與 `packs/nightclub.s.bin`（確認總包體低於 `69 MB` 上限）。
