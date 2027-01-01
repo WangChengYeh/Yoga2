@@ -29,6 +29,29 @@ def cut(tri):
 
 
 class Sections(unittest.TestCase):
+    def test_bust_3096(self):
+        from bust import scan, X, Y
+
+        x, y = np.meshgrid(X, Y)
+        z = 145 - ((abs(x) - 60) / 10) ** 2 - ((y - 1160) / 12) ** 2
+        light = np.full_like(z, 170.)
+        a = scan(z, light)
+        self.assertEqual(a["spacing"], 120)
+        self.assertAlmostEqual(a["sides"]["右"]["outer"], 60 + np.sqrt(2000), places=2)
+        self.assertEqual(a["sides"]["右"], a["sides"]["左"])
+        light[y == 1100] -= 25
+        b = scan(z, light)
+        for key in b["sides"]:
+            self.assertEqual(b["sides"][key].pop("contrast"), 25)
+            self.assertEqual(a["sides"][key].pop("contrast"), 0)
+        self.assertEqual(a, b)
+        sharp = 145 - ((abs(x) - 70) / 10)**2 - abs(y - 1160)
+        c = scan(sharp, light)
+        self.assertEqual(c["spacing"], 140)
+        self.assertGreater(c["sides"]["右"]["lower_turn"], a["sides"]["右"]["lower_turn"])
+        self.assertAlmostEqual(c["sides"]["右"]["upper_bow"], 0)
+
+
     def test_rectangle_with_unrelated_loop(self):
         tri = box()
         s = stats(cut(np.vstack([tri, tri + [9, 0, 0]])))
