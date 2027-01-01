@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luna 01 前胸局部對照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#faf9f6;color:#19393b;max-width:1000px;padding:2%;margin:auto;font:16px "PingFang TC",sans-serif}
+header,nav,main{display:flex;align-items:center;gap:10px}
+header,nav{flex-wrap:wrap;gap:6px}
+header{justify-content:space-between}
+button{color:inherit;font:inherit;border:0;background:#e6eeed;padding:7px 10px;border-radius:6px}
+button[aria-pressed=true]{background:#145e5a;color:white}
+h1{margin:0;font-size:24px} h2{border-top:1px solid #a7bcb9;padding-top:12px;font-size:18px;margin-bottom:6px}
+figure{margin:0;width:calc(50% - 5px)}figcaption{font-weight:bold;color:#ac3649;margin-bottom:7px}
+figure+figure figcaption{color:#006d69}
+canvas{display:block;width:100%;background:#edecea;touch-action:manipulation;cursor:crosshair}
+small{display:block;line-height:1.6;margin:10px 0}
+@media(max-width:600px){button,figcaption{font-size:14px}h1{font-size:19px}}
+@media print{nav,p{display:none}section{break-inside:avoid}}
+</style>
+<header><h1>Luna 01　胸型局部對照</h1><nav><button>參考照</button><button>修改前</button><button>正側面</button></nav></header>
+<p>沿渲染輪廓依序點選描線。換側或換圖前按「下一筆」。標線只留在本頁，重新載入會清除。</p>
+<nav><button>下一筆</button><button>復原</button><button>顯示標線</button><button>雙線疊合</button><button>儲存圖片</button></nav>
+<div id="panels"></div>
+<small id="stats"></small>
+<small>水平虛線沿參考照近側下緣。斜角照片的提拉與姿勢會影響比較。上腹角度取自網格，與照片標線分開計算。</small>
+<img hidden src="data:image/jpeg;base64,REFERENCE_PLATE" alt="">
+<script>
+const models = MODEL_VIEWS;
+const reference = document.images[0];
+const buttons = [...document.querySelectorAll('button')];
+const lines = [], rows = [];
+let mode = 0, visible = true, overlay = false, stroke;
+const specs = [
+  [57, '斜側面', [0,87,229,205], [25,152,469,420], 261],
+  [20, '斜前方', [75,243,313,237], [25,698,469,355], 425],
+  [90, '上腹與肋部', [295,475,530,610]],
+];
+function draw() {
+  buttons.forEach((b,i) => b.setAttribute('aria-pressed', i === 5 ? visible : i === 6 ? overlay : i === mode));
+  for (const { section, angle, crop, ref, guide, cells } of rows) {
+    section.hidden = (mode === 2) !== (angle === 90);
+    if (section.hidden) continue;
+    for (const [i, cell] of cells.entries()) {
+      const { canvas, label, image } = cell;
+      const fixed = i === 0 && mode === 0;
+      label.textContent = i ? 'B　新版 Luna 01' : fixed ? 'A　已處理的參考照' : 'A　修改前';
+      const g = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+      g.clearRect(0,0,w,h);
+      if (fixed) g.drawImage(reference, ...ref, 0,0,w,h);
+      else g.drawImage(image, ...crop.map(x => 2*x), 0,0,w,h);
+      if (!visible) continue;
+      if (guide && !fixed) {
+        const y = h*(guide-crop[1])/crop[3];
+        g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.lineWidth=2;
+        g.strokeStyle='#637984'; g.setLineDash([11,9]); g.stroke();
+      }
+      for (const line of lines) {
+        if (line.angle !== angle || (line.i !== i && !overlay) || (mode === 0 && line.i === 0)) continue;
+        g.strokeStyle = line.i ? '#006d69' : '#b63145';
+        g.lineWidth = line.i === i ? 5 : 3;
+        g.setLineDash(line.i === i ? [] : [12,9]);
+        g.lineJoin = g.lineCap = 'round';
+        g.beginPath();
+        for (const [x,y] of line.points) g.lineTo(x,y);
+        const [x,y] = line.points.at(-1);
+        g.lineTo(x+.1,y); g.stroke();
+      }
+    }
+  }
+}
+function save() {
+  const output = document.createElement('canvas'), g = output.getContext('2d');
+  const active = rows.filter(r => !r.section.hidden);
+  output.width = 1936;
+  output.height = active.reduce((sum,r) => sum+r.cells[0].canvas.height+106, 82);
+  g.fillStyle='#faf9f6'; g.fillRect(0,0,output.width,output.height);
+  let y = 0;
+  for (const row of active) {
+    y+=76;
+    for (const [i,{label,canvas}] of row.cells.entries()) {
+      g.fillStyle=i?'#006d69':'#b63145'; g.font='bold 35px sans-serif';
+      g.fillText(label.textContent+'　'+row.angle+'°',20+i*958,y-12);
+      g.drawImage(canvas,20+i*958,y);
+    }
+    y+=row.cells[0].canvas.height+30;
+  }
+  g.fillStyle='#19393b'; g.font='28px sans-serif'; g.fillText(document.querySelector('#stats').textContent,20,y+24);
+  const a=document.createElement('a'); a.href=output.toDataURL(); a.download='Luna-01-'+models.current.hash.slice(0,12)+'-'+mode+'.png'; a.click();
+}
+async function start() {
+  const images = [reference];
+  for (const [angle,title,crop,ref,guide] of specs) {
+    const section = document.createElement('section');
+    section.innerHTML='<h2>'+title+'　'+angle+'°</h2><main></main>';
+    document.querySelector('#panels').append(section);
+    const cells = [models.before,models.current].map((model,i) => {
+      const cell=document.createElement('figure'), image=new Image();
+      image.src=model[angle]; images.push(image);
+      cell.innerHTML='<figcaption></figcaption><canvas width="938"></canvas>';
+      section.querySelector('main').append(cell);
+      const canvas=cell.querySelector('canvas');
+      canvas.height=Math.round(canvas.width*crop[3]/crop[2]);
+      canvas.onclick=e=>{
+        if (!i && !mode) return;
+        if (!stroke || stroke.i!==i || stroke.angle!==angle) {
+          stroke={i,angle,points:[]}; lines.push(stroke);
+        }
+        const box=canvas.getBoundingClientRect();
+        stroke.points.push([(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height]);
+        visible=true; draw();
+      };
+      return {canvas,label:cell.querySelector('figcaption'),image};
+    });
+    rows.push({section,angle,crop,ref,guide,cells});
+  }
+  await Promise.all(images.map(im=>im.decode()));
+  document.querySelector('#stats').textContent='修改前 '+models.before.hash.slice(0,12)+'　新版 '+models.current.hash.slice(0,12)+
+    '　新版上腹前傾角　右 '+models.current.angles[0]+'°　左 '+models.current.angles[1]+'°';
+  buttons.forEach((button,i)=>button.onclick=()=>{
+    if (i===7) return save();
+    stroke=undefined;
+    if (i<3) mode=i;
+    if (i===4) {
+      const last=lines.findLast(l=>(l.angle===90)===(mode===2) && (mode!==0 || l.i===1));
+      if (last) { last.points.pop(); if(!last.points.length) lines.splice(lines.indexOf(last),1); else stroke=last; }
+    }
+    if (i===5) visible=!visible;
+    if (i===6) {overlay=!overlay; visible=true;}
+    draw();
+  });
+  draw();
+}
+start().catch(e=>{document.querySelector('#stats').textContent=e.message});
+</script>
+</html>

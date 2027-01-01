@@ -1,6 +1,7 @@
 // Called inside the browser by views.cjs after the bind-pose photos.
 // Only the preview material is overridden. Do not bake the suit into the GLB.
-export function drawSuit({ THREE, coach, app, cam, renderer, shots, prepareStandingCoach }) {
+export function drawStudy({ THREE, coach, app, cam, renderer, shots, prepareStandingCoach }, mode) {
+  const petal = mode === 'petal';
   const pose = prepareStandingCoach(coach);
   pose(0);
   coach.updateMatrixWorld(true);
@@ -8,9 +9,30 @@ export function drawSuit({ THREE, coach, app, cam, renderer, shots, prepareStand
     const arm = coach.getObjectByName(side + 'Arm'), elbow = coach.getObjectByName(side + 'ForeArm');
     const inverse = arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     const from = elbow.getWorldPosition(new THREE.Vector3()).sub(arm.getWorldPosition(new THREE.Vector3())).normalize();
-    const to = new THREE.Vector3(side === 'Left' ? .18 : -.18, -1, -.15).normalize();
+    const spread = petal ? .22 : .18;
+    const to = new THREE.Vector3(side === 'Left' ? spread : -spread, -1, petal ? -.32 : -.15).normalize();
     arm.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(from.applyQuaternion(inverse), to.applyQuaternion(inverse)));
     arm.updateMatrixWorld(true);
+  }
+  if (petal) {
+    // Fixed orthographic registration from the approved 1000 x 1152 plate.
+    // Render the actual material before any suit-only shader is installed.
+    for (const [angle, mid, height, w, h, shift] of [
+      [57, 1.153, .637, 370, 488, .085],
+      [20, 1.330, .684, 558, 544, .050],
+      [90, 1.180, 1.28, 560, 800, 0],
+    ]) {
+      const a = angle * Math.PI / 180, half = height * w / (2 * h);
+      renderer.setSize(w * 2, h * 2);
+      Object.assign(cam, { left: -half, right: half, top: height / 2, bottom: -height / 2 });
+      cam.updateProjectionMatrix();
+      const x = shift * Math.cos(a), z = .015 - shift * Math.sin(a);
+      cam.position.set(x + 4 * Math.sin(a), mid, z + 4 * Math.cos(a));
+      cam.lookAt(x, mid, z);
+      renderer.render(app, cam);
+      shots['petal-' + angle] = renderer.domElement.toDataURL('image/png');
+    }
+    return;
   }
   let suit;
   coach.traverse(o => { if (o.material?.name === 'Body') suit = o.material; });

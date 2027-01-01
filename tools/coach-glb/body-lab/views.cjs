@@ -6,10 +6,11 @@ const s = fs.readFileSync('tools/coach-glb/render_views.mjs', 'utf8');
 const start = s.indexOf('const poses = ${JSON.stringify(lipPoses)};');
 const end = s.indexOf('window.result = { shots };');
 if (start < 0 || end <= start) throw Error('Review render_views.mjs entry points');
-const suit = process.argv.includes('--suit') ? [
+const modes = ['petal', 'suit'].filter(name => process.argv.includes('--' + name));
+const study = modes.length ? [
   fs.readFileSync(require.resolve('./suit-view.mjs'), 'utf8').replace('export function', 'function').replaceAll('\\', '\\\\'),
   "const { prepareStandingCoach } = await import('./coach/lesson/rig.js${V}');",
-  'drawSuit({ THREE, coach, app, cam, renderer, shots, prepareStandingCoach });',
+  ...modes.map(mode => 'drawStudy({ THREE, coach, app, cam, renderer, shots, prepareStandingCoach }, "' + mode + '");'),
 ].join('\n') : '';
 const tmp = 'tools/coach-glb/.body-'+process.pid+'.mjs';
 fs.writeFileSync(tmp, s.slice(0,start)+`
@@ -34,11 +35,11 @@ for (const degrees of [0,45,90]) {
  renderer.render(app,cam);
  shots['bust-'+degrees]=renderer.domElement.toDataURL('image/png');
 }
-`+suit+s.slice(end),{flag:'wx'});
+`+study+s.slice(end),{flag:'wx'});
 try { execFileSync(process.execPath,[tmp,...process.argv.slice(2)],{stdio:'inherit'}); }
 finally {fs.unlinkSync(tmp);}
-// Do not associate old suit pictures with a later bind-pose-only run.
-if (suit) {
+// Do not associate old study pictures with a later bind-pose-only run.
+for (const mode of modes) {
   const out = process.argv[3];
-  fs.copyFileSync(out + '/glb.json', out + '/suit.json');
+  fs.copyFileSync(out + '/glb.json', out + '/' + mode + '.json');
 }
