@@ -51,6 +51,7 @@ function init(){
  controls.enableDamping=false;controls.autoRotateSpeed=1.25;controls.zoomToCursor=false;
  controls.addEventListener('change',()=>{dirty=true;$$('[data-v]').forEach(b=>b.classList.remove('on'))});
  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();
+ controls.addEventListener('start',keepOutside);controls.addEventListener('end',()=>{controls.minDistance=scale*.0002});
  resize();requestAnimationFrame(frame);
 }
 const axis=id('axis').getContext('2d');
@@ -88,6 +89,20 @@ function fit(o=root,direction=cam.position.clone().sub(controls.target)){
  const distance=Math.max(scale*.001,Math.max(half(up)/vertical,half(right)*1.13/cam.aspect)/Math.tan(cam.fov*Math.PI/360)+half(dir));
  controls.target.copy(c);cam.position.copy(c).addScaledVector(dir,distance);cam.lookAt(c);
  controls.update();dirty=true;
+}
+// Zoomed all the way in, the camera stops just before the surface in the middle of the picture, not inside the body, where nothing more would change.
+// Only for the gesture: 「聚焦」 and a saved view go as near as they like. Looking the surface up goes through every face, so a turning wheel asks for it
+// a few times a second, not at every step.
+let surface=0,lookedAt=-Infinity;
+function keepOutside(){
+ if(!root)return;
+ const far=cam.position.distanceTo(controls.target),now=performance.now();
+ if(now-lookedAt>250){
+  lookedAt=now;ray.setFromCamera(new T.Vector2(0,0),cam);
+  const hit=ray.intersectObjects(items.filter(v=>!v.deleted&&visibleObject(v.o)).map(v=>v.o),false)[0];
+  surface=hit?far-hit.distance+scale*.015:0;
+ }
+ controls.minDistance=Math.min(far,Math.max(scale*.0002,surface));
 }
 function view(n){fit(root,vec(...targets[n]));$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===n))}
 // Render a separate wire mesh over the original textured surface.
@@ -703,21 +718,40 @@ trace.onpointermove=e=>{
  stroke.pts.push(p);drawStroke();
 };
 trace.onpointercancel=cancelStroke;
-// Two fingers while a part is chosen move and zoom the picture, as they do without: the outline just begun goes, and both fingers are the camera's till
-// the last one is lifted.
-const fingers=new Map();let twoFingers=false;
-const toCamera=e=>canvas.dispatchEvent(new PointerEvent(e.type,e));
+// Two fingers while a part is chosen move and zoom the picture, as they do without, and choose nothing. A first finger waits till it moves or is lifted
+// before it chooses: a second may still come. From then on both are the camera's till the last one is lifted; a third is left out.
+const fingers=new Map();let twoFingers=false,held=null,letGo=false;
+const again=(at,type,e)=>at.dispatchEvent(new PointerEvent(type,e));
+function toCamera(type,e){
+ again(canvas,type,e);
+ // OrbitControls takes the finger for its own canvas. Every later event of it must still come here, or it would be counted as down for ever.
+ if(type==='pointerdown')trace.setPointerCapture(e.pointerId);
+}
+function choose(){const e=held;held=null;letGo=true;try{again(trace,'pointerdown',e)}finally{letGo=false}}
+function forgetFingers(){
+ for(const e of fingers.values())if(twoFingers)toCamera('pointercancel',e);
+ if(fingers.size)cancelStroke();
+ fingers.clear();twoFingers=false;held=null;
+}
 trace.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch')return;
- fingers.set(e.pointerId,e);if(fingers.size<2)return;
- e.preventDefault();e.stopImmediatePropagation();cancelStroke();
- if(!twoFingers){twoFingers=true;for(const first of fingers.values())toCamera(first)}
+ if(e.pointerType!=='touch'||letGo)return;
+ if(e.isPrimary)forgetFingers(); // the first finger on the glass: one whose end never came is not there any more
+ e.preventDefault();e.stopImmediatePropagation();
+ if(fingers.size===2)return;
+ fingers.set(e.pointerId,e);
+ if(twoFingers){toCamera('pointerdown',e);return}
+ if(fingers.size===1){held=e;trace.setPointerCapture(e.pointerId);return}
+ held=null;cancelStroke();twoFingers=true;for(const f of fingers.values())toCamera('pointerdown',f);
 },true);
 for(const type of ['pointermove','pointerup','pointercancel'])trace.addEventListener(type,e=>{
- if(!fingers.has(e.pointerId))return;
- if(twoFingers){e.stopImmediatePropagation();toCamera(e)}
- if(type==='pointermove')return;
- fingers.delete(e.pointerId);if(!fingers.size)twoFingers=false;
+ if(e.pointerType!=='touch')return;
+ const mine=fingers.has(e.pointerId);
+ if(!mine||twoFingers)e.stopImmediatePropagation();
+ if(!mine)return;
+ if(twoFingers)toCamera(type,e);
+ else if(held&&(type==='pointerup'||type==='pointermove'&&Math.hypot(e.clientX-held.clientX,e.clientY-held.clientY)>6))choose();
+ if(type==='pointermove'){fingers.set(e.pointerId,e);return}
+ held=null;fingers.delete(e.pointerId);if(!fingers.size)twoFingers=false;
 },true);
 trace.onpointerup=e=>{
  if(stroke?.id!==e.pointerId)return;

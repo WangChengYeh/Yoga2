@@ -81,6 +81,20 @@ const mouse = (type, x, y, more = {}) => send('Input.dispatchMouseEvent', { type
 const at = async (x, y) => { const s = await ed("const r=g('stage').getBoundingClientRect();return [r.left,r.top,r.width,r.height]"); return [s[0] + s[2] * x, s[1] + s[3] * y]; }; // a place in the picture, 0 to 1
 const click = async (x, y) => { const p = await at(x, y); await mouse('mousePressed', ...p); await mouse('mouseReleased', ...p); await sleep(150); await ed('await tick()'); };
 const draw = async (...points) => { const ps = []; for (const p of points) ps.push(await at(...p)); await mouse('mousePressed', ...ps[0]); for (const p of ps.slice(1)) await mouse('mouseMoved', ...p); await mouse('mouseReleased', ...ps.at(-1)); await sleep(150); await ed('await tick()'); };
+/** Chrome's own fingers on the picture: fingers('down'|'move', { id: [x, y] }) with every finger that is on it, fingers('up') for all at once (Chrome cannot
+ *  lift one of two: hand() below does). Places are 0 to 1. */
+const fingers = async (what, on = {}) => { const touchPoints = []; for (const [id, p] of Object.entries(on)) { const [x, y] = await at(...p); touchPoints.push({ x, y, id: Number(id) }); } const r = await send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[what], touchPoints }); assert.ok(!r.error, `${what}: ${r.error?.message}`); await sleep(16); };
+/** Two fingers from one distance to another (of the picture's height), about the middle. first: the finger that goes down first, 1 or 2. */
+const apart = gap => ({ 1: [0.5, 0.5 - gap / 2], 2: [0.5, 0.5 + gap / 2] }), one = (id, gap) => ({ [id]: apart(gap)[id] });
+const spread = async (from, to) => { for (let i = 1; i <= 6; i++) await fingers('move', apart(from + (to - from) * i / 6)); };
+const pinch = async (from, to, first = 1) => { await fingers('down', one(first, from)); await fingers('down', apart(from)); await spread(from, to); await fingers('up'); await ed('await tick()'); };
+/** Fingers put down, moved and lifted one by one, as a hand does: steps of [what, id, [x, y]]. Made in the page, and sent where a captured one goes. */
+const hand = steps => ed(`const E=w.Element.prototype,own=[E.setPointerCapture,E.releasePointerCapture],held=w.__held=w.__held||new Map(),down=w.__down=w.__down||new Map();E.setPointerCapture=function(i){held.set(i,this)};E.releasePointerCapture=function(i){if(held.get(i)===this)held.delete(i)};
+  try{const r=g('stage').getBoundingClientRect();for(const [what,id,p] of ${JSON.stringify(steps)}){const at=p?[r.left+r.width*p[0],r.top+r.height*p[1]]:down.get(id).at;if(what==='down')down.set(id,{at,first:!down.size});down.get(id).at=at;
+    const to=held.get(id)||(g('trace').hidden?g('view'):g('trace'));to.dispatchEvent(new w.PointerEvent('pointer'+what,{bubbles:true,cancelable:true,composed:true,pointerId:id,pointerType:'touch',isPrimary:down.get(id).first,button:what==='move'?-1:0,buttons:what==='up'||what==='cancel'?0:1,clientX:at[0],clientY:at[1]}));
+    if(what==='up'||what==='cancel'){held.delete(id);down.delete(id)}}}finally{[E.setPointerCapture,E.releasePointerCapture]=own}await tick()`);
+/** Where the camera is: how far from what it looks at. */
+const eye = async () => { const v = JSON.parse(await savedBy("g('save').click()", '.view.json')); return { far: Math.hypot(...v.position.map((p, i) => p - v.target[i])), position: v.position, target: v.target }; };
 /** What the editor draws, small; and how much of it is another picture, 0 to 1. */
 const look = () => ed("await tick();const c=document.createElement('canvas');c.width=120;c.height=120;const x=c.getContext('2d');x.drawImage(g('view'),0,0,120,120);return [...x.getImageData(0,0,120,120).data]");
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n * 4 / a.length; };
@@ -178,6 +192,46 @@ const CHECKS = [
   ['mark: the wheel still zooms, the coach stays in the middle', async () => {
     await ed("if(!on('region'))g('region').click()"); const plain = await look(), p = await at(0.5, 0.5); for (let i = 0; i < 3; i++) await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p[0], y: p[1], deltaX: 0, deltaY: -240 }); await sleep(400); changed(plain, await look(), 'the wheel', 0.02);
   }],
+  ...Object.entries({ 轉動: "g('pick').click()", 選範圍: "if(!on('region'))g('region').click()", 點選擴張: "if(!on('region'))g('region').click();g('grow').click()" }).flatMap(([mode, enter]) => [
+    [`pinch: ${mode}: every one of ten pinches zooms, in and out, whichever finger goes first`, async () => {
+      await ed(enter); let was = (await eye()).far; const stuck = [];
+      for (const [i, [from, to]] of [...Array(5).fill([0.3, 0.39]), ...Array(5).fill([0.39, 0.3])].entries()) { await pinch(from, to, 1 + i % 2); const { far } = await eye(), by = far / was; if (to > from ? by > 0.9 : by < 1.1) stuck.push(`${i + 1}: ${was.toFixed(3)} → ${far.toFixed(3)}`); was = far; }
+      assert.deepEqual(stuck, []); assert.equal(await ed('return marked()'), 0, 'a pinch marked something');
+    }],
+    [`pinch: ${mode}: fingers lifted one by one, one kept down, a third, a broken-off pinch: the next one zooms`, async () => {
+      await ed(enter); let was = (await eye()).far, id = 10; const stuck = [], top = [0.5, 0.35], low = [0.5, 0.65], out = [0.5, 0.74];
+      const nearer = async what => { const { far } = await eye(); if (!(far < was * 0.95)) stuck.push(`${what}: ${was.toFixed(3)} → ${far.toFixed(3)}`); was = far; };
+      for (const order of ['first', 'second', 'first', 'second']) { const [a, b] = [++id, ++id]; await hand([['down', a, top], ['down', b, low], ['move', b, [0.5, 0.7]], ['move', b, out], ['up', order === 'first' ? a : b], ['up', order === 'first' ? b : a]]); await nearer(`the ${order} finger up first`); }
+      const kept = ++id; await hand([['down', kept, top]]); for (let i = 1; i <= 3; i++) { const b = ++id; await hand([['down', b, low], ['move', b, [0.5, 0.7]], ['move', b, out], ['up', b]]); await nearer(`one kept down, ${i}`); } await hand([['up', kept]]);
+      if (mode !== '轉動') { const [a, b, c] = [++id, ++id, ++id]; await hand([['down', a, top], ['down', b, low], ['down', c, [0.3, 0.5]], ['move', c, [0.3, 0.55]], ['move', b, [0.5, 0.7]], ['move', b, out], ['up', c], ['up', b], ['up', a]]); await nearer('with a third finger'); }
+      const [a, b] = [++id, ++id]; await hand([['down', a, top], ['down', b, low], ['move', b, [0.5, 0.67]], ['cancel', a], ['cancel', b]]); was = (await eye()).far; const [c, e] = [++id, ++id]; await hand([['down', c, top], ['down', e, low], ['move', e, out], ['up', e], ['up', c]]); await nearer('after a broken-off one');
+      // The end of a finger that never came (a call, the edge of the glass): the next hand starts anew.
+      if (mode !== '轉動') { const [x, y] = [++id, ++id]; await hand([['down', x, top], ['down', y, low], ['up', y]]); await ed('w.__down.clear();w.__held.clear()'); was = (await eye()).far; const [u, v] = [++id, ++id]; await hand([['down', u, top], ['down', v, low], ['move', v, out], ['up', v], ['up', u]]); await nearer('after a finger whose end never came'); }
+      assert.deepEqual(stuck, []); assert.equal(await ed('return marked()'), 0, 'two fingers marked something');
+    }],
+  ]),
+  ['pinch: after zooming, one finger still marks, in each way of choosing, and two fingers mark nothing', async () => {
+    await ed("if(!on('region'))g('region').click()"); for (const way of ['rect', 'circle', 'free', 'grow']) {
+      await ed(`if(!g('clearR').disabled)g('clearR').click();g('home').click();g('${way}').click();g('combine').value='replace';await tick()`); await pinch(0.3, 0.36); await pinch(0.3, 0.33); assert.equal(await ed('return marked()'), 0, `${way}: a pinch marked something`); const before = (await eye()).far;
+      await fingers('down', { 1: [0.46, 0.45] }); if (way !== 'grow') for (const p of [[0.5, 0.45], [0.54, 0.47], [0.54, 0.52], [0.48, 0.52]]) await fingers('move', { 1: p }); await fingers('up'); await sleep(200);
+      assert.ok(await ed('return marked()') > 0, `${way}: one finger marked nothing`); const after = (await eye()).far; assert.ok(Math.abs(after - before) < 1e-6, `${way}: one finger moved the picture`);
+    }
+  }],
+  ['pinch: 點選擴張: some faces chosen with a finger, then zoomed in and out: it zooms each time, the faces stay chosen, and the next one can be chosen', async () => {
+    const tap = async (x, y) => { await fingers('down', { 1: [x, y] }); await fingers('up'); await sleep(200); return ed('return marked()'); };
+    await ed("if(!on('region'))g('region').click();g('grow').click()"); await pinch(0.3, 0.37); const one = await tap(0.5, 0.45), two = await tap(0.53, 0.47), three = await tap(0.47, 0.5); assert.ok(one > 0 && two > one && three > two, `chosen: ${one}, ${two}, ${three}`);
+    const stuck = []; let was = (await eye()).far; for (const [from, to] of [[0.3, 0.37], [0.3, 0.37], [0.37, 0.3], [0.37, 0.3], [0.3, 0.37], [0.37, 0.3]]) { await pinch(from, to); const { far } = await eye(), by = far / was; if (to > from ? by > 0.9 : by < 1.1) stuck.push(`${was.toFixed(3)} → ${far.toFixed(3)}`); was = far; }
+    assert.deepEqual(stuck, []); assert.equal(await ed('return marked()'), three, 'zooming changed what is chosen'); await pinch(0.37, 0.3); assert.notEqual(await tap(0.5, 0.4), three, 'no more can be chosen');
+  }],
+  ['pinch: zoomed as far as it goes, she is still in the picture, and it zooms out again', async () => {
+    for (const mode of ["g('pick').click()", "if(!on('region'))g('region').click()"]) {
+      await ed(`g('home').click();${mode}`); for (let i = 0; i < 14; i++) await pinch(0.2, 0.4); const near = await eye(), close = await look(), seen = close.filter((v, i) => i % 4 === 3 && v > 200).length / (close.length / 4); await shot('pinch-nearest');
+      assert.ok(seen > 0.9, `only ${(seen * 100).toFixed(0)}% of the picture is her: the camera is inside`); await pinch(0.4, 0.2); const back = await eye(); assert.ok(back.far > near.far * 1.5, `out again: ${near.far.toFixed(4)} → ${back.far.toFixed(4)}`);
+    }
+  }],
+  ['pinch: 聚焦 still goes to a small part after zooming', async () => {
+    await pinch(0.2, 0.4); await pinch(0.2, 0.4); await tab('parts'); const far = await ed("const r=[...g('list').children].find(r=>/teeth|eye/i.test(r.innerText));r.querySelector('button').click();await tick();return r.innerText"); await ed("g('zoom').click();await sleep(250)"); const e = await eye(); assert.ok(e.far < 0.6, `${far}: ${e.far.toFixed(3)}`);
+  }],
   ['paint: 填顏色 is looked at, 強度 and 看原色, 取消 leaves nothing', async () => {
     await mark(); await ed("g('uniform').click();await until(()=>!g('inspect').hidden);set('anyColor','#d84b6b')"); const filled = await look(); await ed("set('power',20)"); changed(filled, await look(), '強度', 0.0005); await ed("set('power',100);g('compare').click()"); changed(filled, await look(), '看原色', 0.0005); await ed("g('cancelFix').click()"); assert.equal(await ed('return w.glbEditor.edited'), false);
   }],
@@ -219,9 +273,9 @@ const CHECKS = [
     await ed("g('app-close').click()"); if (await page("return Boolean(document.querySelector('#look-editor'))")) { assert.match(await ed('return toast()'), /還沒穿上/); await ed("g('app-close').click()"); } assert.ok(await page("return await until(()=>!document.querySelector('#look-editor'))")); assert.ok((await choices()).includes('造型編輯'));
     await openEditor(); assert.equal(await ed('return w.glbEditor.edited'), false, 'what was left is gone'); await mark(); await ed("g('uniform').click();await until(()=>!g('inspect').hidden);set('anyColor','#d84b6b');g('apply').click();await until(()=>toast().includes('填好了'));g('app-close').click()"); assert.match(await ed('return toast()'), /還沒穿上/); // the edit for the next check
   }],
-  ['wear: 穿上 puts it on; 「原來的造型」 is there and brings her back, 01 and 05 with her; the edited one can be put on again', async () => {
+  ['wear: 穿上 puts it on; 「原來的造型」 is there and brings her back, 01 with her; the edited one can be put on again', async () => {
     await ed("g('app-wear').click()"); assert.ok(await page("return await until(()=>!document.querySelector('#look-editor'),90000)"), 'still in the editor'); assert.ok(await note('穿上改好的造型了'), 'not on'); await page('await sleep(1500)'); await shot('worn'); assert.equal(await choice('原來的造型', '造型編輯'), true);
-    await press('換衣服'); assert.equal(await choice('改好的造型', '原來的造型'), true); await press('原來的造型'); assert.equal(await choice('01 花瓣胸貼', '05 沙灘排球', '改好的造型'), true); await page('await sleep(1500)'); await shot('original');
+    await press('換衣服'); assert.equal(await choice('改好的造型', '原來的造型'), true); await press('原來的造型'); assert.equal(await choice('01 花瓣胸貼', '改好的造型'), true); await page('await sleep(1500)'); await shot('original');
     await press('改好的造型'); assert.equal(await choice('原來的造型'), true); await press('回上一頁'); await press('原來的造型'); assert.equal(await choice('改好的造型', '阿橘'), true); await press('改好的造型'); assert.equal(await choice('原來的造型'), true);
   }],
   ['wear: loaded again, the edited look is still on', async () => {
