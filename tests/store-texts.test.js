@@ -26,7 +26,7 @@ test('issue 2851: the stores name the buttons as the app does, and count its lev
   assert.equal(app.get('回報這句'), 'Report this answer'); assert.equal(LEVELS.length, 15); assert.equal(LEVELS.filter(l => l.show).length, 11); assert.match(ios[1].text, /十五關，其中十一關有表演/); assert.match(ios[5].text, /Eleven of the 15 levels have a show/);
 });
 
-test('the Microsoft Store texts (docs/STORE.md) fit their boxes, name real buttons, and give one version for every store', () => {
+test('issue 2851: the Microsoft Store texts (docs/STORE.md) fit their boxes, name real buttons, and give one version for every store', () => {
   const doc = read('docs/STORE.md'), win = boxes('docs/STORE.md'), english = win.slice(2);
   assert.deepEqual(win.map(b => b.name), ['Windows 簡短描述', 'Windows 描述', 'Windows Short description', 'Windows Description', 'Windows runFullTrust 的理由', 'Windows 給認證人員的備註']);
   for (const b of win) assert.ok(b.long <= b.limit, `${b.name}: ${b.long} of ${b.limit}`);
