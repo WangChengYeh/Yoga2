@@ -36,3 +36,32 @@ reloads the exported GLB. No personal model or photo is included in the test.
 Feather distance is measured in UV texture pixels. UV seams and overlapping
 UV islands can affect the result because shared texels are shared by all
 surfaces using the texture. Inspect the model from multiple angles before saving.
+
+## 自動化照片貼合 CLI
+
+`photo-to-glb.py` 可批次執行 UV 選區、照片投影、邊緣羽化與 GLB 另存。
+使用 Python 3 與 `requirements-cli.txt` 安裝依賴。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-cli.txt
+python photo-to-glb.py --model input.glb --list-materials
+python photo-to-glb.py --model input.glb --material 0 \
+  --photo photo.jpg --output result.glb \
+  --polygon '[[0.25,0.25],[0.75,0.25],[0.75,0.75],[0.25,0.75]]' \
+  --feather 32 --scale 1 --strength 1
+```
+
+選區可用 `--polygon`（正規化 UV 頂點，左上為原點）、`--mask mask.png`
+（白色選取）或 `--seed 0.5,0.5 --tolerance 24`（依貼圖顏色做連通選取）。
+`--rotate` 為角度，`--x` 與 `--y` 為選區寬高比例的位移。
+`--feather` 使用貼圖像素，`--strength` 範圍為 0 到 1。
+輸出預設不可覆寫，需覆寫時使用 `--force`，來源模型永遠不可覆寫。
+
+此工具需要指定材質與 UV 選區。它不會從照片自動辨識模型上的部位。
+材質共用 UV 時，同一貼圖座標會影響該材質的所有使用者。
+僅支援內嵌單一 BIN 的 GLB 2.0、未變換的 TEXCOORD_0 和一般內嵌貼圖。
+原始網格與 UV 保留。使用前請確認選區對應的 UV，匯出後從不同角度檢查。
+
+CLI 測試可執行 `python -m unittest discover -s tests-cli -v`。
