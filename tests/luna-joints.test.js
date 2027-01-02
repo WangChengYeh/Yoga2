@@ -48,7 +48,7 @@ test('issue 2949: a runtime-only change can sharpen the hip without changing the
 
 test('issue 3080: every new song and style must have a reference and take part in the gate', () => {
   const base = JSON.parse(readFileSync(new URL('../tools/coach-glb/body-lab/joints/reference.json', import.meta.url)));
-  for (const id of ['club', 'dunhuang', 'ice-drop', 'dunhuang-lotus']) {
+  for (const id of ['club', 'dunhuang', 'captain', 'ice-drop', 'dunhuang-lotus', 'captain-alert']) {
     const missing = structuredClone(base);
     delete missing.motion[id];
     assert.throws(() => compare(base, missing), new RegExp('Missing reference ' + id));

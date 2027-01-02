@@ -59,16 +59,16 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   assert.match(fChorus.caption, /霓虹心跳 · 左一步，右一步，心跳碰碰碰/);
   assert.match(game.view().ask, /原創舞曲 · 霓虹心跳/);
 
-  // Advance across all 10 vocal hits via "下一首舞" (option 0)
+  // Advance across all 11 vocal hits via "下一首舞" (option 0)
   const seenFiles = new Set([soundCalls[0].src]);
   let clock = 35.4;
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 10; k++) {
     assert.equal(game.choose(0), true);
     clock += .2;
     player.frame(clock, 9 / 19);
     seenFiles.add(soundCalls.at(-1).src);
   }
-  assert.equal(seenFiles.size, 10, 'all 10 vocal MP3s played');
+  assert.equal(seenFiles.size, 11, 'all 11 vocal MP3s played');
   assert.ok(seenFiles.has('./shows/nightclub/sugar-wink.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/moonlight-blossom.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/street-crown.mp3'));
@@ -78,6 +78,7 @@ test('夜總會: plays 6 vocal hits via sound.play with karaoke captions, switch
   assert.ok(seenFiles.has('./shows/nightclub/neon-groove.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/ice-drop.mp3'));
   assert.ok(seenFiles.has('./shows/nightclub/dunhuang-lotus.mp3'));
+  assert.ok(seenFiles.has('./shows/nightclub/captain-alert.mp3'));
 
   // Switch setlist (option 1) -> synthetic 天后六舞 via cheer.js (stops vocal handle cleanly)
   const lastVocal = soundCalls.at(-1);
