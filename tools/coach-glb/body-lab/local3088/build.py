@@ -28,7 +28,7 @@ def build(src,dst):
     start = pos.copy()
     def move(i,dx=0,dy=0,dz=0):
         # Move every duplicate on the UV seam by the same amount.
-        pos[np.all(start==start[i],axis=1)] += np.array([dx,dy,dz])*.001
+        pos[np.all(start==start[i],axis=1)] += np.array([dx,dy,dz])*.001*.74
     # Inside arch, front to back
     for i,dy in [(4539,4.3),(4545,3.8),(4541,-1.5),(11505,-1.9),(4546,-.5),(11509,-.7),(6452,2.5),(13378,2.5)]:
         move(i,dy=dy)
@@ -43,7 +43,7 @@ def build(src,dst):
     x,y,z=start.astype(float).T*1000
     w=np.exp(-.5*(((abs(x-1)-14)/38)**2+((y-685)/21)**2))
     idx=(w>.02)
-    pos[idx,1]+=.006*w[idx]
+    pos[idx,1]+=.006*.75*w[idx]
     print('Body positions',np.count_nonzero(np.any(pos!=start,axis=1)), 'overlay normals',mask.sum())
     assert Path(dst).resolve()!=Path(src).resolve()
     Path(dst).write_bytes(data)

@@ -24,7 +24,7 @@ function data() {
 /** The mesh these shapes were made for, by the points they move: any other coach, an older Luna or a changed body has none. */
 // #3088. Keep the local corrections in the restore set, including the UV splits.
 const CREASE = [4642,4644,11604,11606,11471,4504,11481,4513,11462,4490];
-const NEW_BODY = '1ca10838';
+const NEW_BODY = '4206ea8d';
 const isSport = hash => hash === 'a9a4c40f' || hash === NEW_BODY;
 const isC9 = hash => hash === 'f97d2f33' || isSport(hash);
 const POINTS = 18606, PRINT = '69967b9a';

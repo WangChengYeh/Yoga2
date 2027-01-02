@@ -14,7 +14,7 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
   const rows = mesh.geometry.userData.lunaC8;
   const base = rows && p.array.slice(), normals = rows && n.array.slice();
   // Compare against the same upper body in both the standing and bent poses.
-  const local3088 = print(p) === "1ca10838";
+  const local3088 = print(p) === "4206ea8d";
   const sport = local3088 || print(p) === "a9a4c40f";
   mesh.geometry.userData.sport01 = sport;
   const offsets = (key) => new Map(sport ? SPORT_BIND[key].map(([i,...v]) => [i,v]) : []);
