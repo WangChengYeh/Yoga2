@@ -106,13 +106,13 @@ function buildBackdrops({ THREE, p, low }) {
   neon.add(wallPlane(THREE, neonWall, -5.05));
   neon.add(makeTube(THREE, [[-4.8, .2, -4.9], [-4.4, 3.2, -4.8], [-2.1, 4.25, -4.5], [0, 4.45, -4.3], [2.1, 4.25, -4.5], [4.4, 3.2, -4.8], [4.8, .2, -4.9]], .065, glowMat(0xff3ba7, 1.2)));
   neon.add(makeTube(THREE, [[-4.3, .2, -4.85], [-3.9, 2.95, -4.75], [-1.8, 3.95, -4.45], [0, 4.12, -4.25], [1.8, 3.95, -4.45], [3.9, 2.95, -4.75], [4.3, .2, -4.85]], .045, glowMat(0x1ce8ff, 1.2)));
-  const signTex = p.canvas(512, 128, (g, w, h) => {
+  const signMat = p.texture((g, w, h) => {
     g.fillStyle = '#160b2e'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#ff6ad5'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
-    g.fillStyle = '#ff6ad5'; g.font = 'bold 74px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('夜總會', w / 2, h / 2 + 4);
-  });
-  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.9, .72), new THREE.MeshStandardMaterial({ map: signTex, color: 0xffffff, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: .85, roughness: .5 }));
+    g.strokeStyle = '#ff6ad5'; g.lineWidth = 10; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#ff6ad5'; g.font = 'bold 124px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('夜總會', w / 2, h / 2 + 8);
+  }, 0x160b2e, { emissive: 0xffffff, emissiveIntensity: .85, roughness: .5 });
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.9, .72), signMat);
   signMesh.position.set(0, 3.38, -4.94); signMesh.userData.sign = '夜總會'; neon.add(signMesh);
   const discoGroup = new THREE.Group(); discoGroup.position.set(0, 2.86, -2.5); neon.add(discoGroup);
   const discoRod = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.32, 8), matOf(0xc4cee0, { metalness: .85, roughness: .2 }));
@@ -139,7 +139,7 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 2. CANDY (甜心糖果店 — berry-pink/cream striped wall, 3D hearts, swirl lollipops, pastel balloons) ──
   const candy = addSet('candy');
-  const candyTex = p.canvas(512, 512, (g, w, h) => {
+  const candyMat = p.texture((g, w, h) => {
     // Rich berry-rose center behind dancer so light clothes stay crisp, transitioning to playful candy stripes.
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#5a1848'); bg.addColorStop(.55, '#8c2868'); bg.addColorStop(1, '#3d1033');
@@ -151,8 +151,8 @@ function buildBackdrops({ THREE, p, low }) {
     // Scalloped pastel awning trim along top
     g.fillStyle = '#ff9ec8';
     for (let i = 0; i < 10; i++) { g.beginPath(); g.arc((i + .5) * (w / 10), 42, w / 20, 0, Math.PI); g.fill(); }
-  });
-  candy.add(wallPlane(THREE, matOf(0xffffff, { map: candyTex, roughness: .55 })));
+  }, 0x8c2868, { roughness: .55 });
+  candy.add(wallPlane(THREE, candyMat));
   candy.add(makeTube(THREE, [[-4.4, .2, -4.8], [-3.8, 3.1, -4.65], [-1.7, 4.1, -4.45], [0, 4.3, -4.35], [1.7, 4.1, -4.45], [3.8, 3.1, -4.65], [4.4, .2, -4.8]], .08, glowMat(0xff9ad5, .95)));
   candy.add(makeTube(THREE, [[-3.9, .2, -4.75], [-3.3, 2.8, -4.6], [-1.4, 3.7, -4.4], [0, 3.9, -4.3], [1.4, 3.7, -4.4], [3.3, 2.8, -4.6], [3.9, .2, -4.75]], .055, glowMat(0xffe58a, .95)));
   // Giant glossy 3D hearts
@@ -169,15 +169,14 @@ function buildBackdrops({ THREE, p, low }) {
     h.position.set(x, y, z); h.scale.setScalar(s); candy.add(h); candyHearts.push({ mesh: h, baseY: y, phase: x });
   }
   // Swirl lollipops flanking the stage
-  const lolliTex = p.canvas(256, 256, (g, w, h) => {
+  const lolliMat = p.texture((g, w, h) => {
     g.fillStyle = '#fff4c2'; g.fillRect(0, 0, w, h);
     g.translate(w / 2, h / 2);
     for (let k = 0; k < 6; k++) {
       g.fillStyle = k % 2 === 0 ? '#ff6eb4' : '#7ae8ff';
       g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, w * .52, k * Math.PI / 3, (k + .5) * Math.PI / 3); g.closePath(); g.fill();
     }
-  });
-  const lolliMat = matOf(0xffffff, { map: lolliTex, emissive: 0xff9ac6, emissiveIntensity: .32, roughness: .25 });
+  }, 0xff9ec8, { emissive: 0xff9ac6, emissiveIntensity: .32, roughness: .25 });
   const stickMat = matOf(0xfff5e4, { roughness: .4 });
   for (const [x, h, r, tilt] of [[-1.55, 2.0, .44, .12], [1.55, 2.0, .44, -.12], [-2.95, 2.5, .52, -.1], [2.95, 2.5, .52, .1]]) {
     const grp = new THREE.Group(); grp.position.set(x, 0, -4.35); grp.rotation.z = tilt;
@@ -199,7 +198,7 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 3. MOONLIGHT (月下花影庭園 — deep indigo sky for high contrast against Luna's lavender top, giant glowing moon, sakura branches & drifting petals) ──
   const moonlight = addSet('moonlight');
-  const moonWallTex = p.canvas(512, 512, (g, w, h) => {
+  const moonWallMat = p.texture((g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#0a0b24'); sky.addColorStop(.55, '#191844'); sky.addColorStop(1, '#261e52');
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
@@ -209,8 +208,8 @@ function buildBackdrops({ THREE, p, low }) {
       g.fillStyle = `rgba(235,240,255,${.3 + (i % 5) * .14})`;
       g.fillRect(sx, sy, 2 + (i % 2), 2 + (i % 2));
     }
-  });
-  moonlight.add(wallPlane(THREE, matOf(0xffffff, { map: moonWallTex, roughness: .8 })));
+  }, 0x191844, { roughness: .8 });
+  moonlight.add(wallPlane(THREE, moonWallMat));
   // Giant glowing full moon elevated gracefully above her shoulders so deep indigo stays behind Luna's light lavender top
   const moonDisk = new THREE.Mesh(new THREE.CircleGeometry(1.12, 48), new THREE.MeshBasicMaterial({ color: 0xeef2ff }));
   moonDisk.position.set(0, 3.02, -4.85); moonlight.add(moonDisk);
@@ -241,7 +240,7 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 4. STREET (夜晚街頭塗鴉牆 — red-brown brick wall with original abstract graffiti art, vintage streetlamps, steel frame) ──
   const street = addSet('street');
-  const brickTex = p.canvas(512, 512, (g, w, h) => {
+  const brickMat = p.texture((g, w, h) => {
     g.fillStyle = '#2b1b18'; g.fillRect(0, 0, w, h);
     const rows = 16, cols = 8, bh = h / rows, bw = w / cols;
     for (let r = 0; r < rows; r++) {
@@ -259,8 +258,8 @@ function buildBackdrops({ THREE, p, low }) {
     g.beginPath(); g.moveTo(w * .1, h * .72); g.lineTo(w * .32, h * .64); g.lineTo(w * .5, h * .74); g.lineTo(w * .68, h * .62); g.lineTo(w * .9, h * .72); g.stroke();
     g.fillStyle = 'rgba(255,155,48,.38)';
     for (let i = 0; i < 18; i++) { g.beginPath(); g.arc((i * 59) % w, (i * 83) % h, 8 + (i % 4) * 6, 0, Math.PI * 2); g.fill(); }
-  });
-  street.add(wallPlane(THREE, matOf(0xffffff, { map: brickTex, roughness: .85 })));
+  }, 0x4a241d, { roughness: .85 });
+  street.add(wallPlane(THREE, brickMat));
   const ironMat = matOf(0x1e222e, { metalness: .7, roughness: .35 });
   for (const sx of [-2.4, 2.4]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .085, 3.85, 10), ironMat); pole.position.set(sx, 1.92, -4.4);
@@ -272,7 +271,7 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 5. DISCO (七〇年代迪斯可 — glowing gold/orange/purple grid wall, oversized golden disco ball, starburst rings) ──
   const disco = addSet('disco');
-  const discoWallTex = p.canvas(512, 512, (g, w, h) => {
+  const discoWallMat = p.texture((g, w, h) => {
     g.fillStyle = '#1d0d2e'; g.fillRect(0, 0, w, h);
     const n = 10, s = w / n, palette = ['#ffcf5c', '#ff7b29', '#a855f7', '#fbbf24', '#ec4899'];
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -281,8 +280,8 @@ function buildBackdrops({ THREE, p, low }) {
       g.fillRect(c * s + 5, r * s + 5, s - 10, s - 10);
     }
     g.globalAlpha = 1;
-  });
-  disco.add(wallPlane(THREE, matOf(0xffffff, { map: discoWallTex, emissive: 0xffa83d, emissiveMap: discoWallTex, emissiveIntensity: .55, roughness: .28 })));
+  }, 0x2b1240, { emissive: 0xffa83d, emissiveIntensity: .55, roughness: .28 });
+  disco.add(wallPlane(THREE, discoWallMat));
   const bigDisco = new THREE.Group(); bigDisco.position.set(0, 2.75, -3.15); disco.add(bigDisco);
   const bigDiscoRod = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.32, 8), matOf(0xffe08a, { metalness: .85, roughness: .2 }));
   bigDiscoRod.position.set(0, 3.74, -3.15); disco.add(bigDiscoRod);
@@ -297,21 +296,21 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 6. TROPICAL (海邊夕陽椰林 — coral-sunset ocean horizon wall, 3D palm trees, warm string lights) ──
   const tropical = addSet('tropical');
-  const sunsetTex = p.canvas(512, 512, (g, w, h) => {
+  const sunsetMat = p.texture((g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h * .62);
     sky.addColorStop(0, '#301447'); sky.addColorStop(.45, '#c43b53'); sky.addColorStop(.82, '#ff7e47'); sky.addColorStop(1, '#ffd078');
     g.fillStyle = sky; g.fillRect(0, 0, w, h * .62);
     // Glowing sunset sun disk
-    g.fillStyle = '#ffe699'; g.beginPath(); g.arc(w / 2, h * .56, 76, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffe699'; g.beginPath(); g.arc(w / 2, h * .56, w * .15, 0, Math.PI * 2); g.fill();
     // Turquoise ocean below horizon
     const sea = g.createLinearGradient(0, h * .62, 0, h);
     sea.addColorStop(0, '#0f766e'); sea.addColorStop(.5, '#0b4f5a'); sea.addColorStop(1, '#082c38');
     g.fillStyle = sea; g.fillRect(0, h * .62, w, h * .38);
     // Shimmering golden sun reflection ripples on ocean
     g.fillStyle = 'rgba(255,215,120,.55)';
-    for (let i = 0; i < 14; i++) { const rw = 120 - i * 6; g.fillRect(w / 2 - rw / 2, h * .64 + i * 11, rw, 4); }
-  });
-  tropical.add(wallPlane(THREE, matOf(0xffffff, { map: sunsetTex, emissive: 0xff8b5a, emissiveMap: sunsetTex, emissiveIntensity: .38, roughness: .7 })));
+    for (let i = 0; i < 14; i++) { const rw = (120 - i * 6) * (w / 512); g.fillRect(w / 2 - rw / 2, h * .64 + i * (h / 46), rw, Math.max(2, h / 128)); }
+  }, 0xc43b53, { emissive: 0xff8b5a, emissiveIntensity: .38, roughness: .7 });
+  tropical.add(wallPlane(THREE, sunsetMat));
   const trunkMat = matOf(0x4a2e1f, { roughness: .9 }), frondMat = matOf(0x165e48, { roughness: .65, side: THREE.DoubleSide });
   for (const sx of [-1, 1]) {
     tropical.add(makeTube(THREE, [[sx * 3.3, 0, -4.4], [sx * 2.95, 1.5, -4.3], [sx * 2.55, 2.9, -4.2], [sx * 2.15, 3.85, -4.1]], .12, trunkMat));
@@ -376,14 +375,14 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 9. ICE (冰點 DJ 主舞台 — dark obsidian backing so 大肥魚's blue hair pops, crystal icicle spires, cyan-white lasers & holographic DJ screen) ──
   const ice = addSet('ice');
-  const iceWallTex = p.canvas(512, 512, (g, w, h) => {
+  const iceWallMat = p.texture((g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#040914'); bg.addColorStop(.5, '#0b182e'); bg.addColorStop(1, '#050b18');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(130,245,255,.18)'; g.lineWidth = 2;
     for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(0, i * (h / 12)); g.lineTo(w, i * (h / 12)); g.stroke(); }
-  });
-  ice.add(wallPlane(THREE, matOf(0xffffff, { map: iceWallTex, roughness: .4 })));
+  }, 0x0b182e, { roughness: .4 });
+  ice.add(wallPlane(THREE, iceWallMat));
   // Wide glowing icy holographic DJ screen behind her
   const iceScreen = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.35), new THREE.MeshStandardMaterial({ color: 0x0a1c36, emissive: 0x164e7a, emissiveIntensity: .65, roughness: .2 }));
   iceScreen.position.set(0, 2.35, -4.85); ice.add(iceScreen);
@@ -410,7 +409,7 @@ function buildBackdrops({ THREE, p, low }) {
 
   // ── 10. DUNHUANG (敦煌莫高窟石窟壁畫牆 — warm cinnabar/ochre cave mural wall + carved arch columns + warm lanterns) ──
   const dunhuang = addSet('dunhuang');
-  const muralTex = p.canvas(512, 512, (g, w, h) => {
+  const muralMat = p.texture((g, w, h) => {
     // Aged terracotta-cinnabar Mogao plaster gradient
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#3a140f'); bg.addColorStop(.48, '#6e281a'); bg.addColorStop(1, '#2b0f0c');
@@ -428,8 +427,8 @@ function buildBackdrops({ THREE, p, low }) {
     g.fillStyle = '#1f7a74'; g.fillRect(0, 0, w, 34);
     g.fillStyle = '#f5be58';
     for (let i = 0; i < 16; i++) { g.beginPath(); g.arc((i + .5) * (w / 16), 34, 12, 0, Math.PI); g.fill(); }
-  });
-  dunhuang.add(wallPlane(THREE, matOf(0xffffff, { map: muralTex, roughness: .78 })));
+  }, 0x6e281a, { roughness: .78 });
+  dunhuang.add(wallPlane(THREE, muralMat));
   const stoneMat = matOf(0x4a1d14, { roughness: .85 });
   for (const sx of [-3.35, 3.35]) {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(.26, .3, 4.6, 12), stoneMat); col.position.set(sx, 2.3, -4.65); dunhuang.add(col);
