@@ -587,10 +587,11 @@ function clearSelectionOverlay(){
  if(selectionOverlay){selectionOverlay.removeFromParent();selectionOverlay.material.dispose()}
  selectionTexture?.dispose();selectionOverlay=selectionTexture=selectionOwner=null;
 }
-function syncSelectionOverlay(){
+function syncSelectionOverlay(change=null){
  id('selectionDisplay').hidden=!clothSelection.size;
  if(!cloth||!clothSelection.size){clearSelectionOverlay();return}
  const owner=cloth.torso.o;
+ let fresh=false;
  if(selectionOwner!==owner||selectionTexture?.image.width!==width){
   clearSelectionOverlay();
   const pixels=new Uint8Array(width*width*4);
@@ -598,6 +599,7 @@ function syncSelectionOverlay(){
   selectionTexture.colorSpace=T.SRGBColorSpace;
   selectionTexture.minFilter=T.LinearFilter;selectionTexture.magFilter=T.LinearFilter;
   selectionTexture.generateMipmaps=false;selectionTexture.flipY=false;
+  selectionTexture.userData.uploaded=false;selectionTexture.onUpdate=()=>{if(selectionTexture){selectionTexture.userData.uploaded=true;selectionTexture.userData.fullPending=false}};fresh=true;
   const mat=new T.MeshBasicMaterial({map:selectionTexture,transparent:true,depthWrite:false,
    side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   if(owner.isSkinnedMesh){
@@ -610,19 +612,45 @@ function syncSelectionOverlay(){
  }
  const pixels=selectionTexture.image.data,outline=id('outlineToggle').checked;
  const alpha=Math.round(+id('outlineOpacity').value*2.55),line=+id('outlineWidth').value;
- pixels.fill(0);
- for(const p of clothSelection){
-  const x=p%width;
-  const edge=outline&&(!clothSelection.has(p-line)||!clothSelection.has(p+line)||
-   !clothSelection.has(p-line*width)||!clothSelection.has(p+line*width)||x<line||x>=width-line);
-  const k=p*4;pixels[k]=edge?112:51;pixels[k+1]=edge?255:237;pixels[k+2]=edge?168:181;
-  pixels[k+3]=edge?255:alpha;
+ const partial=change&&!fresh&&selectionTexture.userData.uploaded&&!selectionTexture.userData.fullPending;
+ let affected=clothSelection;
+ if(partial){
+  affected=new Set();
+  for(const p of [...change.added,...change.removed]){
+   affected.add(p);
+   const x=p%width;
+   if(x>=line)affected.add(p-line);
+   if(x<width-line)affected.add(p+line);
+   if(p>=line*width)affected.add(p-line*width);
+   if(p+line*width<width*width)affected.add(p+line*width);
+  }
+ }else{
+  pixels.fill(0);selectionTexture.clearUpdateRanges();selectionTexture.userData.fullPending=true;
  }
+ const rows=new Map();
+ for(const p of affected){
+  const x=p%width,k=p*4;
+  if(!clothSelection.has(p)){
+   if(!partial)continue;
+   pixels[k]=pixels[k+1]=pixels[k+2]=pixels[k+3]=0;
+  }else{
+   const edge=outline&&(!clothSelection.has(p-line)||!clothSelection.has(p+line)||
+    !clothSelection.has(p-line*width)||!clothSelection.has(p+line*width)||x<line||x>=width-line);
+   pixels[k]=edge?112:51;pixels[k+1]=edge?255:237;pixels[k+2]=edge?168:181;
+   pixels[k+3]=edge?255:alpha;
+  }
+  if(partial){
+   const y=Math.floor(p/width),range=rows.get(y);
+   if(range){range[0]=Math.min(range[0],x);range[1]=Math.max(range[1],x)}
+   else rows.set(y,[x,x]);
+  }
+ }
+ if(partial)for(const [y,[left,right]] of rows)selectionTexture.addUpdateRange((y*width+left)*4,(right-left+1)*4);
  selectionTexture.needsUpdate=true;dirty=true;
 }
 for(const key of ['outlineToggle','outlineOpacity','outlineWidth'])id(key).oninput=()=>syncSelectionOverlay();
-function updateRegionUI(){
- fabricUI();syncSelectionOverlay();
+function updateRegionUI(change=null){
+ fabricUI();syncSelectionOverlay(change);
  let n=0;for(const ids of selectedFaces.values())n+=ids.size;
  id('result').textContent=n?pretty(n)+' 個面 · '+selectedFaces.size+' 個物件':'在模型上拖曳選取';
  id('clearR').disabled=!!trial||(!n&&!clothSelection.size);
@@ -1173,7 +1201,7 @@ trace.addEventListener('pointerdown',e=>{
   if(change.added.length||change.removed.length){
    selectionHistory.push(change);
    if(selectionHistory.length>200)selectionHistory.shift();
-   updateRegionUI();dirty=true;
+   updateRegionUI(change);dirty=true;
   }
   return;
  }
@@ -1217,7 +1245,7 @@ function undoSelection(){
  const change=selectionHistory.pop();
  for(const p of change.added)clothSelection.delete(p);
  for(const p of change.removed)clothSelection.add(p);
- updateRegionUI();dirty=true;
+ updateRegionUI({added:change.removed,removed:change.added});dirty=true;
  notice('已復原上一次點選擴張');return true;
 }
 on('selectionUndo',()=>undoSelection());
