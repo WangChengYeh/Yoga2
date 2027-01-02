@@ -8,6 +8,7 @@
     "test:browser": "npm run build && node browser-tests/photo-uv.mjs"
   },
   "dependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10",
     "three": "0.180.0"
   },
   "devDependencies": {

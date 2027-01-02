@@ -65,3 +65,27 @@ python photo-to-glb.py --model input.glb --material 0 \
 原始網格與 UV 保留。使用前請確認選區對應的 UV，匯出後從不同角度檢查。
 
 CLI 測試可執行 `python -m unittest discover -s tests-cli -v`。
+
+## GLB in → GLB out
+
+`glb-pipeline.mjs` 是自動部署前處理入口。輸入 GLB 已有貼圖時，會自動建立
+UV 覆蓋範圍、修補島邊緣與外圍留白，接著以 Khronos glTF Validator 檢查。
+只有零驗證錯誤才會建立輸出檔，既有輸出不會被覆寫。
+
+一次安裝依賴後執行：
+
+```sh
+npm ci
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-cli.txt
+./glb-in-out.sh input.glb output.glb
+```
+
+可用 `GLB_PYTHON` 指定 Python 執行檔。預設優先處理名稱為 Body、Head、Skin、
+Face 的材質。沒有這些名稱時會處理具有 UV0 的不透明基色貼圖材質。
+可用 `--materials 0,1` 指定材質索引。邊緣寬度可用 `--rim 2 --pad 12` 調整。
+
+這個流程處理 UV 島接縫，會保留網格、UV 和其他材質。它不會辨識照片中的部位、
+移除模型上的物件，或自動上傳到商店。已烘焙在同一 UV 島內的照片邊界需要
+先用照片貼合工具指定選區。驗證零錯誤代表格式通過檢查，視覺品質仍需依模型檢視。
