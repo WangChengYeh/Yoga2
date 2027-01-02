@@ -505,6 +505,7 @@ function coord(e){
 }
 function cancelStroke(){stroke=null;ink.clearRect(0,0,trace.width,trace.height)}
 function updateRegionUI(){
+ syncOutline();
  fabricUI();
  let n=0;for(const ids of selectedFaces.values())n+=ids.size;
  id('result').textContent=n?pretty(n)+' 個面 · '+selectedFaces.size+' 個物件':'在模型上拖曳選取';
@@ -647,7 +648,7 @@ function refreshMarks(){
  if(!marks.length)return;
  root.updateMatrixWorld(true);
  for(const {v,mesh,indices,offset}of marks){
-  mesh.visible=!trial&&!v.deleted&&visibleObject(v.o);
+  mesh.visible=!trial&&!clothSelection.size&&!v.deleted&&visibleObject(v.o);
   if(!mesh.visible||(!markDirty&&!playing&&!action&&offset.equals(v.delta)))continue;
   const p=mesh.geometry.attributes.position;
   for(let i=0;i<indices.length;i++)v.o.getVertexPosition(indices[i],point).applyMatrix4(v.o.matrixWorld).toArray(p.array,i*3);
@@ -662,6 +663,7 @@ id('sensitivity').oninput=()=>{id('sensitivityValue').textContent=id('sensitivit
 let cloth=null,clothSelection=new Set(),fabricVersion=0,fabricSerial=0,trial=null,writing=false;
 let width=3960, projection=new Map(), paintCandidates=[], selectionHistory=[];
 function freeCloth(){
+ disposeOutline();
  if(cloth?.cv){cloth.cv.width=1;cloth.cv.height=1}
  width=3960;selectionHistory=[];paintCandidates=[];projection.clear();cloth=null;clothSelection.clear();fabricVersion=fabricSerial=0;
 }
@@ -822,6 +824,7 @@ function showTrial(original=false){
  flushTextile(region);id('compare').textContent=original?'看修色':'看原色';id('compare').classList.toggle('on',original);
 }
 function reviewing(yes){
+ if(outline)outline.enabled.value=Number(!yes&&id('outlineToggle').checked);
  document.body.classList.toggle('review',yes);
  for(const b of $$('header button,#clearR,#finish,#drawing button,#combine,#objects button,#settings button'))b.disabled=yes;
  for(const m of marks)m.mesh.visible=!yes;
@@ -1066,3 +1069,47 @@ function updateGrowSize(value){
 }
 id('growSize').oninput=e=>updateGrowSize(e.target.value);
 id('growNumber').onchange=e=>updateGrowSize(e.target.value);
+
+
+// A separate, non-exported UV mask shows the selected texels on the mesh.
+let outline=null;
+function outlineActive(){return !!outline&&id('outlineToggle').checked&&!trial&&clothSelection.size>0}
+function disposeOutline(){
+ if(!outline)return;
+ outline.mesh.material=outline.original;
+ outline.material.dispose();outline.texture.dispose();outline=null;
+}
+function syncOutline(){
+ if(!cloth||!clothSelection.size){if(outline){outline.enabled.value=0;outline.texture.image.data.fill(0);outline.texture.needsUpdate=true}return}
+ if(outline&&outline.mesh!==cloth.torso.o)disposeOutline();
+ if(!outline){
+  const mesh=cloth.torso.o,original=mesh.material,material=original.clone();
+  const data=new Uint8Array(width*width),texture=new T.DataTexture(data,width,width,T.RedFormat);
+  texture.minFilter=texture.magFilter=T.NearestFilter;texture.needsUpdate=true;
+  const enabled={value:1},step={value:1/width},opacity={value:+id('outlineOpacity').value/100};
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.selectionMask={value:texture};shader.uniforms.selectionEnabled=enabled;shader.uniforms.selectionStep=step;shader.uniforms.selectionOpacity=opacity;
+   shader.vertexShader='varying vec2 selectionUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n selectionUv=uv;');
+   shader.fragmentShader='uniform sampler2D selectionMask; uniform float selectionEnabled; uniform float selectionStep; uniform float selectionOpacity; varying vec2 selectionUv;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    if(selectionEnabled>0.5){
+     float m=texture2D(selectionMask,selectionUv).r;
+     vec2 d=vec2(selectionStep,0.0);
+     float e=min(min(texture2D(selectionMask,selectionUv+d.xy).r,texture2D(selectionMask,selectionUv-d.xy).r),
+                 min(texture2D(selectionMask,selectionUv+d.yx).r,texture2D(selectionMask,selectionUv-d.yx).r));
+     if(m>0.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.02,0.9,0.56),e<0.5?selectionOpacity:0.0);
+    }`);
+  };
+  material.customProgramCacheKey=()=> 'selection-outline-v1';
+  mesh.material=material;outline={mesh,original,material,texture,enabled,step,opacity};
+ }
+ const data=outline.texture.image.data;data.fill(0);
+ for(const p of clothSelection)data[p]=255;
+ outline.texture.needsUpdate=true;
+ outline.enabled.value=Number(!trial&&id('outlineToggle').checked);
+ outline.step.value=+id('outlineWidth').value/width;
+ markDirty=true;dirty=true;
+}
+id('outlineToggle').onchange=()=>{syncOutline();markDirty=true;dirty=true};
+id('outlineWidth').oninput=()=>{if(outline)outline.step.value=+id('outlineWidth').value/width;dirty=true};
+
+id('outlineOpacity').oninput=()=>{if(outline)outline.opacity.value=+id('outlineOpacity').value/100;dirty=true};
