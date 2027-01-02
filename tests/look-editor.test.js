@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { existsSync, readFileSync } from 'node:fs';
 import { createLookEditor } from '../src/flow/look-editor.js';
 import { editorPage, librariesOf } from '../src/devices/display/editor-frame.js';
+import { MENU } from '../src/devices/display/editor-menu.js';
 import { createWardrobe } from '../src/flow/wardrobe.js';
 import { withPicture } from '../src/coach/model/glb-picture.js';
 import { EDITED, MINE, callCoach, coachUnder, isEdited } from '../src/coach/model/coaches.js';
@@ -12,15 +13,15 @@ import { learn, tr } from '../src/devices/language/index.js';
 import { ADDONS } from '../scripts/vendor-web.mjs';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), layout = read('tools/glb-editor/layout.html'), script = read('tools/glb-editor/editor.js');
 
-const make = ({ name = null, fails = null, edited = true, hidden = '' } = {}) => {
+const make = ({ name = null, fails = null, edited = true, hidden = '', looks = {} } = {}) => {
   const did = [], said = [], told = []; let who = name, clock = 0, does = null, shown = false;
-  const editor = { edited, open: async (bytes, { name: as, limit }) => did.push(['open', as, bytes.byteLength, limit]), select: () => {}, notice: t => said.push(t), glb: async () => vm.runInNewContext('new Uint8Array([7, 8, 9]).buffer') /* made in the frame: no ArrayBuffer of this page */ };
+  const editor = { edited, open: async (bytes, { name: as, limit, save }) => { did.push(['open', as, bytes.byteLength, limit]); editor.saver = save; }, select: () => {}, notice: t => said.push(t), glb: async () => vm.runInNewContext('new Uint8Array([7, 8, 9]).buffer') /* made in the frame: no ArrayBuffer of this page */ };
   const box = { remove() { shown = false; } }, kept = {};
   const e = createLookEditor({ url: './tools/glb-editor/', document: { baseURI: 'http://x/Yoga2/' }, glb: async () => new ArrayBuffer(5), name: () => who, limit: () => 2048, hidden: () => hidden, now: () => clock,
     page: ({ url }) => { did.push(['page', url]); shown = true; return { box, ready: Promise.resolve(editor), controls: d => { does = d; } }; }, held: on => did.push(['held', on]), tell: t => t && told.push(t), clothes: { forget: n => did.push(['forget', n]) },
     change: { use: async (bytes, as, { before }) => { assert.ok(bytes instanceof ArrayBuffer, 'this page’s own bytes'); if (fails) throw new Error(fails); before(); did.push(['use', as, [...new Uint8Array(bytes)].join(), shown]); who = as; } },
-    looks: { save: async (glb, as) => { kept.look = { glb, name: as }; }, load: async () => kept.look || null }, save: async (blob, file) => { did.push(['save', file, blob.size]); return 'download'; } });
-  return { e, did, said, told, kept, get does() { return does; }, get shown() { return shown; }, later: ms => { clock += ms; }, be: n => { who = n; } };
+    looks: { save: async (glb, as) => { kept.look = { glb, name: as }; }, load: async () => kept.look || null, ...looks }, save: async (blob, file) => { did.push(['save', file, blob.size]); return 'download'; } });
+  return { e, editor, did, said, told, kept, get does() { return does; }, get shown() { return shown; }, later: ms => { clock += ms; }, be: n => { who = n; } };
 };
 
 test('issue 3124: the coach who is there is opened in it; 「穿上」 puts the edited one on in place, under her name, and keeps it', async () => {
@@ -72,12 +73,48 @@ test('issue 3124: a picture Luna has on goes into her file before it is opened; 
 });
 test('issue 3124: every word of the editor seen in the app has its English', async t => {
   t.after(() => learn(null)); const books = await Promise.all(['editor', 'page', 'devices', 'town'].map(async n => (await import(`../src/devices/language/en/${n}.js`)).default)); learn(...books);
-  const stage = layout.slice(layout.indexOf('<div id="regionbar"'), layout.indexOf('<div id="start">')) + layout.slice(layout.indexOf('<div id="angles"'), layout.indexOf('<canvas id="axis"')), HAN = /[\u3400-\u9fff]/, none = [];
-  const HIDDEN = ['取樣外圍顏色', '匯入照片取色', '均勻填色', '均勻附近顏色', '照片貼到選區', '編輯網格', '完成', '俯視', '斜視']; // not in the app, or called otherwise there (WORDS)
+  const stage = layout.slice(layout.indexOf('<header>'), layout.indexOf('<div id="start">')) + layout.slice(layout.indexOf('<div id="angles"'), layout.indexOf('<footer>')) + layout.slice(layout.indexOf('<dialog id="guide"'), layout.indexOf('</dialog>')), HAN = /[\u3400-\u9fff]/, none = [];
+  const HIDDEN = ['選區', '開啟', '匯入照片取色', '均勻填色', '均勻附近顏色', '照片貼到選區', '完成', '檢視面板', '物件與設定', '場景', '關閉面板', '另存', '另存 GLB (⌘/Ctrl S)']; // not in the app, or called otherwise there (WORDS)
   for (const [, text, attribute] of stage.matchAll(/>([^<>]+)<|(?:title|aria-label)="([^"]+)"/g)) { const s = (text || attribute).trim(); if (HAN.test(s) && !HIDDEN.includes(s) && HAN.test(tr(s))) none.push(s); }
   // What editor.js says on its own, without files, scripts, parts moved or the view's settings.
   const painting = script.slice(script.indexOf('let regionMode='), script.indexOf('// A script selects UVs')).replaceAll("'目前已有填色。請先另存 GLB，再開啟副本編輯其他材質。'", '').replaceAll("'填補完成，按右上角「另存 GLB」儲存副本。'", '');
   for (const [, s] of painting.matchAll(/(?:notice|Error)\('([^']*[\u3400-\u9fff][^']*)'\)/g)) if (HAN.test(tr(s)) && !['實例群組暫不支援表面選區', '請先隱藏部分物件，再進行選區檢查', '每次請只圈選一種布料。', '缺少照片'].includes(s)) none.push(s);
-  for (const s of ['676 個面 · 1 個物件', '可填補 92,940 個像素請圈選模型表面', '填補預覽 · 外圍取樣 1,204 點', '已新增 3,000 個貼圖像素', 'Luna・造型編輯', '現在：Luna・造型編輯']) if (HAN.test(tr(s))) none.push(`${s} → ${tr(s)}`);
+  for (const s of ['676 個面 · 1 個物件', '可填補 92,940 個像素請圈選模型表面', '填補預覽 · 外圍取樣 1,204 點', '已新增 3,000 個貼圖像素', 'Luna・造型編輯', '現在：Luna・造型編輯', '顯示 20 / 21 個物件', '材質 Head · 87,081 個三角形', '隱藏 Head · 1', '顯示 Head · 1', '已刪除 Head · 1，可按復原', '已復原 · Head · 1', '腳本失敗：腳本必須匯出 default async function', '開啟模型', ...MENU.map(m => m.text), ...read('src/devices/display/editor-menu.js').match(/'[^'\n]*[\u3400-\u9fff][^'\n]*'/g).map(q => q.slice(1, -1))]) if (HAN.test(tr(s))) none.push(`${s} → ${tr(s)}`);
   assert.deepEqual(none, []);
+});
+
+test('issue 3124: no tool of the editor is left out in the app: each is in the menu or on the page, and its style hides only the frame round them', () => {
+  const css = read('tools/glb-editor/in-app.css').replace(/\/\*[\s\S]*?\*\//g, ''), gone = [...css.matchAll(/([^{}]+)\{[^{}]*display:none/g)].map(m => m[1].trim());
+  const FRAME = ['.logo', 'header>strong', '#file', '#panel', '.divider', '#start', 'aside', 'footer'];
+  assert.equal(gone[0], `.in-app :is(${FRAME.join(',')})`); // an empty model's page, names, and the panel's own frame: what is in the panel is in the menu
+  for (const rule of gone.slice(1)) assert.match(rule, /svg|\.spacer|\.review|#app-still/, rule); // while a change is looked at, a picture in a button
+  // Every control: inside a piece the menu takes, or not in anything hidden.
+  const held = MENU.flatMap(m => m.holds), part = (from, to) => layout.slice(layout.indexOf(from), layout.indexOf(to)), ids = html => [...html.matchAll(/<(?:button|select|input)\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
+  const inside = { '#settings': ids(part('<section id="settings"', '</aside>')), '#objects': ids(part('<section id="objects"', '<section id="settings"')), '#tools': ids(part('<div id="tools"', '<div id="toast"')), '#anim': ids(part('<div id="anim"', '<div class="loaded" id="editbar"')), '#targetLabel': ['paintTarget'], 'label:has(#alpha)': ['alpha'], '.open': [] };
+  const there = new Set(held.flatMap(h => inside[h] || [h.slice(1)]));
+  for (const id of ids(part('<aside hidden>', '</aside>'))) assert.ok(there.has(id) || ['objtab', 'settab', 'close'].includes(id), `${id} is in the panel, and not in the menu`);
+  for (const id of ['home', 'focus', 'spin', 'wire', 'grid', 'full', 'bones', 'bg', 'light', 'fov', 'save', 'restore', 'reset', 'paintTarget', 'move', 'delete', 'preview', 'play', 'clip', 'scrub', 'q', 'all', 'solo', 'zoom', 'box', 'zero', 'dX', 'dY', 'dZ', 'png', 'alpha', 'runScript', 'help']) assert.ok(there.has(id), id);
+  for (const view of ['front', 'side', 'back', 'top', 'iso']) assert.ok(layout.includes(`data-v="${view}"`)); assert.doesNotMatch(css, /data-v=/); assert.match(read('src/devices/display/editor-frame.js'), /editorMenu\(doc\)/);
+});
+test('issue 3124: a script run in the app gets a frame with no origin: nothing of the page, and no network', () => {
+  const apart = script.slice(script.indexOf('function runApart'), script.indexOf("on('runScript'"));
+  assert.match(apart, /setAttribute\('sandbox','allow-scripts'\)/); assert.doesNotMatch(apart, /allow-same-origin|import\(/); assert.match(apart, /e\.source!==box\.contentWindow/); assert.match(script, /if\(inApp\)await runApart\(/);
+});
+test('issue 3124: a picture or the view\'s settings made in the editor are saved by the app, under the coach\'s name', async () => {
+  const a = make(); await a.e.open(); a.editor.saver(new Blob(['abcd'], { type: 'image/png' }), '.png'); await new Promise(r => setTimeout(r)); assert.deepEqual(a.did.at(-1), ['save', 'yoga2-luna-look.png', 4]); assert.match(a.said.at(-1), /下載/);
+});
+test('issue 3124: before another coach takes her place the edited look is kept; no room for it is said', async () => {
+  const a = make({ name: `Luna${EDITED}` }); assert.equal(await a.e.keep(), true); assert.equal(a.kept.look.name, `Luna${EDITED}`); const glb = a.kept.look.glb; await a.e.keep(); assert.equal(a.kept.look.glb, glb, 'there already: not written again'); a.be(null); assert.equal(a.e.kept, 'Luna');
+  assert.equal(await make().e.keep(), true, 'not an edited one'); assert.equal(await make({ name: `Luna${EDITED}`, looks: { save: async () => { throw new Error('full'); } } }).e.keep(), false);
+});
+test('issue 3124: in an edited look 「原來的造型」 is there, in the room and among the clothes; the edited one stays to be put on again', async () => {
+  const did = []; let who = `Luna${EDITED}`, kept = 'Luna', room = true; const top = { id: 'a', name: '條紋上衣' }, on = { top, bottom: null };
+  const clothes = { all: () => [top], worn: k => on[k], wear: async (k, id) => { did.push([k, id]); on[k] = id ? top : null; return true; } };
+  const edit = { there: true, get kept() { return isEdited(who) ? null : kept; }, read: async () => null, keep: async () => room, again: async () => { did.push(['again']); who = `Luna${EDITED}`; return true; } };
+  const w = createWardrobe({ current: () => who, clothes, edit, change: { luna: async () => { did.push(['luna']); who = null; return true; } } }), texts = () => w.view.options.map(o => o.text), press = t => w.choose(texts().indexOf(t));
+  w.enter(); assert.ok(texts().includes('原來的造型')); assert.ok(!texts().includes('改好的造型'));
+  await press('換衣服'); assert.deepEqual(texts(), ['條紋上衣', '改好的造型', '原來的造型', '回上一頁']); await press('改好的造型'); assert.deepEqual(did.pop(), ['top', null]); assert.equal(w.view.options[1].lacks, '穿著');
+  on.top = top; room = false; assert.equal(await press('原來的造型'), false); assert.match(w.view.warning, /沒有地方存/); assert.deepEqual(did, [], 'said first'); room = true; w.enter(); await press('換衣服');
+  assert.equal(await press('原來的造型'), true); assert.deepEqual(did, [['luna'], ['top', null]], 'in her own clothes'); assert.deepEqual(texts(), ['條紋上衣', '原本的衣服', '改好的造型', '回上一頁']);
+  await press('改好的造型'); assert.deepEqual(did.at(-1), ['again']); assert.ok(texts().includes('原來的造型'));
 });

@@ -1,8 +1,9 @@
 // 顯示／編輯器的框 (docs/MODULES.md): the GLB Editor (tools/glb-editor/) is a page of its own; here it runs in a frame in a dialog over the whole page, written from
 // its own layout.html and editor.js. The frame may ask nothing of the network (its Content-Security-Policy): what is opened in it stays on the device.
-import { APP_VERSION } from '../../release.js?v=0.21.32';
-import { english, watchPage } from '../language/index.js?v=0.21.32';
-import { el, one } from './dom.js?v=0.21.32';
+import { APP_VERSION } from '../../release.js?v=0.21.33';
+import { english, watchPage } from '../language/index.js?v=0.21.33';
+import { el, one } from './dom.js?v=0.21.33';
+import { editorMenu } from './editor-menu.js?v=0.21.33';
 
 /** The editor's page for the frame: its own layout, with the app's three (the import map) and its script from the site. base: where tools/glb-editor/ is;
  *  libraries: the page's import map, its addresses whole. */
@@ -31,7 +32,7 @@ const relabel = (doc, id, text) => { const b = el(doc, id), last = [...b.childNo
 export function framed({ document, url, net, onClose }) {
   const box = document.createElement('dialog'), frame = document.createElement('iframe'), wait = document.createElement('p'), stop = button(document, 'look-editor-stop', '離開');
   box.id = 'look-editor'; box.setAttribute('aria-label', '造型編輯'); box.setAttribute('data-html2canvas-ignore', ''); // a report's picture never holds the person's photo
-  wait.textContent = '正在打開「造型編輯」…'; wait.setAttribute('role', 'status'); frame.title = '造型編輯'; stop.onclick = onClose;
+  wait.textContent = '正在打開「造型編輯」…'; wait.setAttribute('role', 'status'); frame.title = '造型編輯'; frame.allow = 'fullscreen'; stop.onclick = onClose;
   box.append(wait, stop, frame); box.addEventListener('cancel', event => { event.preventDefault(); onClose(); }); document.body.append(box); box.showModal();
   const file = async (name) => new TextDecoder().decode(await net.get(new URL(`${name}?v=${APP_VERSION}`, url).href, { what: 'Editor' }));
   const ready = (async () => {
@@ -42,6 +43,7 @@ export function framed({ document, url, net, onClose }) {
   return { box, ready, controls({ putOn, exportIt, close }) {
     const doc = frame.contentDocument, head = one(doc, 'header'), title = doc.createElement('b'), shut = button(doc, 'app-close', '離開'), wear = button(doc, 'app-wear', '穿上', true);
     title.id = 'app-title'; title.textContent = '造型編輯'; head.prepend(shut, title); head.append(wear); el(doc, 'export').className = 'border'; for (const [id, text] of Object.entries(WORDS)) relabel(doc, id, text); el(doc, 'result').before(el(doc, 'combine')); el(doc, 'export').title = '匯出 GLB';
+    editorMenu(doc);
     shut.onclick = close; wear.onclick = putOn; el(doc, 'export').onclick = exportIt;
     if (english()) watchPage(doc); wait.remove(); stop.remove(); box.classList.add('ready'); frame.focus();
   } };

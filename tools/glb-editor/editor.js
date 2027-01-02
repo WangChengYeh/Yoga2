@@ -165,7 +165,7 @@ function dispose(model){
 }
 const pretty=n=>n.toLocaleString('en-US');
 async function load(file){
- if(!file||trial||writing)return;if(root&&unsaved()&&!confirm("目前有尚未另存的修改。要放棄修改並開啟其他模型嗎？"))return;
+ if(!file||trial||writing)return;if(root&&(unsaved()||inApp&&kept&&savedKey!=='')&&!confirm("目前有尚未另存的修改。要放棄修改並開啟其他模型嗎？"))return;
  const token=++loadID;
  notice('正在讀取 '+file.name+'…',0);
  try{
@@ -191,7 +191,7 @@ async function load(file){
   const box=bounds(model),size=box.getSize(vec()),len=size.length(),center=box.getCenter(vec());
   if(!rows.length||!Number.isFinite(len)||len<=0){dispose(model);throw Error('找不到可檢視的網格。')}
   if(root){scene.remove(root,grid);if(bones){scene.remove(bones);bones.dispose()}mixer?.stopAllAction();dispose(root);dispose(grid)}
-  newDocument(bytes,json);root=model;scene.add(root);scale=len;filename=file.name;stamp=[file.size,rows.length,total,joints.size,...rows.map(r=>r.label)].join('|');
+  newDocument(bytes,json);kept=false;root=model;scene.add(root);scale=len;filename=file.name;stamp=[file.size,rows.length,total,joints.size,...rows.map(r=>r.label)].join('|');
   const counts=new Map(),seen=new Map();for(const v of rows)counts.set(v.label,(counts.get(v.label)||0)+1);
   for(const v of rows)if(counts.get(v.label)>1){const n=(seen.get(v.label)||0)+1;seen.set(v.label,n);v.label+=" · "+n}
   items=rows;sel=-1;boxMode=false;savedKey=signature();identifyCloth(bytes,json,token);
@@ -214,7 +214,7 @@ id('choose').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 for(const name of ['dragover','dragenter'])window.addEventListener(name,e=>{e.preventDefault();document.body.classList.add('drag')});
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
 window.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');load(e.dataTransfer.files[0])});
-function download(blob,ext){if(!blob)return notice('匯出失敗');const a=document.createElement('a');a.download=filename.replace(/\.glb$/i,'')+ext;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
+function download(blob,ext){if(!blob)return notice('匯出失敗');if(saver)return saver(blob,ext);const a=document.createElement('a');a.download=filename.replace(/\.glb$/i,'')+ext;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
 on('png',()=>{
  const bg=scene.background,hide=[grid,helper,bones,gizmo.getHelper()].filter(Boolean),states=hide.map(o=>o.visible);
  try{gizmo.getHelper().visible=false;if(id('alpha').checked){scene.background=null;hide.forEach(o=>o.visible=false)}
@@ -305,6 +305,7 @@ function snapshot(v){return {d:v.delta.clone(),deleted:v.deleted,visible:v.o.vis
 function showCoords(v){fields.forEach((el,i)=>el.value=v?Number(v.delta.getComponent(i).toFixed(7)):0)}
 function setMode(mode){
  if(gizmo.dragging)return;
+ if(mode&&sel<0)notice('先點教練身上的一個部位，或在「物件」選一個。');
  endRegion();moving=mode;
  if(mode){play(false);flag('spin',false);controls.autoRotate=false}
  sync();
@@ -501,7 +502,7 @@ async function exportModel(outputName,validate=false){
  try{
   const blob=await buildGLB();
   let validation=null;
-  if(validate){
+  if(validate&&!inApp){ // the app's page has no validator: 「穿上」 checks the coach itself
    notice('正在驗證 GLB 與 UV 資料…',0);
    const gltfValidator=await import('gltf-validator'); // only when asked: the app's page has no copy of it
    const report=await gltfValidator.validateBytes(new Uint8Array(await blob.arrayBuffer()),{maxIssues:100000,writeTimestamp:false});
@@ -732,14 +733,14 @@ async function identifyCloth(buf,doc,token){
    cloth={...c,id:'generic',map:new Uint8Array(width*width).fill(3)};
    clearMarks();fabricUI();
   }
-  select.onchange=()=>activate(+select.value);
+  select.onchange=()=>{const c=candidates[+select.value];if(inApp&&fabricVersion&&c)void nextMaterial(c.materialIndex,c.torso.label);else activate(+select.value)};
   if(candidates.length){activate(0);return}
   id('targetLabel').hidden=true;
   cloth=null;fabricUI();
  }catch(e){console.warn('無法確認服裝貼圖',e)}
 }
 function fabricUI(){
- id('paintTarget').disabled=!!fabricVersion||!!trial;
+ id('paintTarget').disabled=!!fabricVersion&&!inApp||!!trial;
  const blue=cloth?.id==='generic'||cloth?.id==='blue',n=clothSelection.size,has=selectedFaces.size>0;
  const button=id('preview');button.hidden=!!trial;button.disabled=!n;id('smooth').hidden=!!trial;id('smooth').disabled=!n;id('uniform').hidden=!!trial;id('uniform').disabled=!n;id('photoOpen').disabled=!cloth;
  id('inspect').hidden=!trial;id('swatches').hidden=!cloth;
@@ -1181,6 +1182,32 @@ function projectScriptPhoto(options={}){
   region:[l,t,r-l+1,b-t+1],rgb:[128,128,128],ring:[128,128,128],prev:fabricVersion,photo:true,samples:0};
  endRegion();reviewing(true);id('projectControls').hidden=false;showTrial();
 }
+// Inside the app a script runs in a frame of its own with no origin: it can ask for what api has and nothing else. What the app keeps on this
+// device (the coach, settings, keys) is not its to read, and the frame has this page's Content-Security-Policy, so no network.
+function runApart(text,api){
+ const begin=/^([ \t]*)export\s+default\s+/m;if(!begin.test(text))return Promise.reject(Error('腳本必須匯出 default async function'));
+ const code=text.replace(begin,'$1globalThis.scriptTask=').replaceAll(/<\/script/gi,'<\\/script'),box=document.createElement('iframe');
+ box.setAttribute('sandbox','allow-scripts');box.hidden=true;
+ const inside=`const waits=new Map,calls=[];let n=0;const tell=m=>parent.postMessage(m,'*');
+  addEventListener('error',e=>tell({end:true,error:e.message||'?'}));
+  addEventListener('message',({data:{id,error,value}})=>{const w=waits.get(id);waits.delete(id);if(w)error==null?w[0](value):w[1](Error(error))});
+  const call=name=>(...args)=>{const p=new Promise((ok,no)=>{waits.set(++n,[ok,no]);tell({id:n,name,args})});p.catch(()=>{});calls.push(p);return p};
+  const api=Object.fromEntries(${JSON.stringify(Object.keys(api))}.map(name=>[name,call(name)]));
+  addEventListener('load',async()=>{try{if(typeof scriptTask!=='function')throw Error('腳本必須匯出 default async function');await scriptTask(api);await Promise.all(calls);tell({end:true})}catch(e){tell({end:true,error:String(e?.message||e)})}});`;
+ return new Promise((done,fail)=>{
+  let order=Promise.resolve(),broken=null;
+  const hear=e=>{
+   if(e.source!==box.contentWindow)return;
+   const {id,name,args,end,error}=e.data||{};
+   if(end){window.removeEventListener('message',hear);box.remove();error==null?done():fail(Error(error));return}
+   if(!Object.hasOwn(api,name)||!Array.isArray(args))return;
+   // One after the other, also where the script did not wait; after one that failed nothing more is done.
+   order=order.then(async()=>{let value=null,why=null;try{if(broken)throw broken;value=await api[name](...args)??null}catch(x){broken=x;why=String(x?.message||x)}box.contentWindow?.postMessage({id,value,error:why},'*')});
+  };
+  window.addEventListener('message',hear);
+  box.srcdoc=`<!doctype html><meta charset="utf-8"><script>${inside}<\/script><script type="module">${code}<\/script>`;document.body.append(box);
+ });
+}
 on('runScript',()=>id('scriptFiles').click());
 id('scriptFiles').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
@@ -1200,34 +1227,38 @@ id('scriptFiles').onchange=async e=>{
  const url=URL.createObjectURL(scripts[0]);
  try{
   if(!confirm('執行所選 JavaScript 腳本？請只執行你信任的腳本。'))return;
-  const module=await import(url);
-  if(typeof module.default!=='function')throw Error('腳本必須匯出 default async function');
-  await module.default(api);notice('腳本執行完成。');
+  if(inApp)await runApart(await scripts[0].text(),api);
+  else{
+   const module=await import(url);
+   if(typeof module.default!=='function')throw Error('腳本必須匯出 default async function');
+   await module.default(api);
+  }
+  notice('腳本執行完成。');
  }catch(err){console.error(err);notice('腳本失敗：'+err.message,6000)}
  finally{URL.revokeObjectURL(url)}
 };
 
 // Inside the app (src/flow/look-editor.js, 「造型編輯」 in the Cosplay 館) the page opens the coach who is there and takes the
 // edited one back, as bytes. On its own this page does not use any of it.
-let inApp=false,kept=false; // kept: an edit is already in the model that is open (nextMaterial)
+let inApp=false,saver=null,kept=false; // saver(blob, ending): the app's own way to save a file; kept: an edit is already in the model that is open (nextMaterial)
 async function openBytes(bytes,name){
  const before=root;savedKey='';await load(new File([bytes],/\.glb$/i.test(name)?name:name+'.glb'));
  if(root===before)throw Error('模型未載入');
 }
 // One material is edited at a time: what was painted goes into the model, and the next one is opened in it, seen from the same side.
-async function nextMaterial(material){
+async function nextMaterial(material,label=''){
  if(writing||trial)return;writing=true;
  try{
   const blob=await buildGLB(true),eye=cam.position.clone(),at=controls.target.clone(),name=filename,mode=regionMode;writing=false;
   await openBytes(await blob.arrayBuffer(),name);kept=true;
   $$('[data-v]').forEach(b=>b.classList.remove('on'));controls.target.copy(at);cam.position.copy(eye);controls.update();
-  const i=paintCandidates.findIndex(c=>c.materialIndex===material);
+  const same=paintCandidates.findIndex(c=>c.materialIndex===material&&c.torso.label===label),i=same<0?paintCandidates.findIndex(c=>c.materialIndex===material):same;
   if(i>=0){id('paintTarget').value=String(i);id('paintTarget').dispatchEvent(new Event('change'))}
   startRegion(mode||'rect');notice('換到另一塊材質了，請再圈一次。');
  }catch(err){console.error(err);notice('換材質失敗，'+err.message,6000)}finally{writing=false}
 }
 window.glbEditor={
- async open(bytes,{name='coach.glb',limit=4096}={}){inApp=true;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');id('pFeather').value=0; /* measured in the texture: on a body of many pieces every seam inside the part would fade too */await openBytes(bytes,name)},
+ async open(bytes,{name='coach.glb',limit=4096,save=null}={}){inApp=true;saver=save;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');id('pFeather').value=0; /* measured in the texture: on a body of many pieces every seam inside the part would fade too */await openBytes(bytes,name)},
  /** The model as it is now, its bytes. A preview that was not applied is not in it. */
  async glb(){
   if(!root||trial||writing)throw Error(trial?'請先按「填補」或「取消」。':'模型尚未準備好');

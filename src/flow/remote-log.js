@@ -1,7 +1,7 @@
 // 流程層・發生了什麼，一件一行 (docs/REMOTE.md 「wait_event」, issue 2477). ChengYeh, 2027-01-01: 「event 資訊不能省，幾點幾分幾秒發生什麼事都要知道」.
 // What is different from the look before, as short lines; what was said comes from where it is said (remote-talk.js). look(): twice a second, so a line's second is right.
-import { HEARING } from '../devices/mic/rules.js?v=0.21.32';
-import { HER_LINE } from './her-line.js?v=0.21.32';
+import { HEARING } from '../devices/mic/rules.js?v=0.21.33';
+import { HER_LINE } from './her-line.js?v=0.21.33';
 const PHASE = { enter: '正在進門', choose: '正在選', show: '表演開始', slide: '要上課了', result: '這一關過了' }, DOES = { walk: '走路', turn: '轉身', jump: '跳', dance: '跳舞' };
 const WHY = { [HEARING]: '使用者在說話', [HER_LINE]: '教練要說你的話', menu: '選單開著', 'show-button': '按了暫停', walk: '教練走去下一個地方', '3d': '畫面在恢復', kitten: '在看貓' };
 /** read() → { place, level, phase, coach, song: { title } | null, question: { ask, options: [text] } | null, mode: 'MV' | 'Tour' … | '', lesson: { course, number, name, seconds, playing, finished } | null, speed, paused: [reasons], hidden, doing, camera, microphone, voice, music }. note(kind, line): remote-events.js. */

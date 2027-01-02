@@ -22,7 +22,11 @@ The web page's Cosplay hall opens this same editor as 「造型編輯」 (`src/f
 the files it imports straight from this directory, with the page's own copy of Three.js, so no build is needed and a merged
 change reaches the page. Keep the `/*APP*/` script line, the Content-Security-Policy tag and the element ids in `layout.html`:
 the page relies on them (`tests/look-editor.test.js`). `window.glbEditor`, at the end of `editor.js`, is the only way in and out;
-`in-app.css` hides what belongs to a model of one's own and lays the tools out for a finger. A new word a person sees there needs
+`in-app.css` lays the tools out for a finger. No tool is hidden there: everything in the header, the toolbar and the panel at the
+right is in the menu 「更多工具」 (`src/devices/display/editor-menu.js`: View, Edit, Parts, Files), which moves the elements of `layout.html`
+by id. Put a new tool in one of those places, or name it in `MENU`. Two things differ in the app: a script runs in a sandboxed
+frame without the page's storage or network (`runApart`; its calls are answered one after the other, and its file needs the
+line `export default`), and `exportGLB` does not run the glTF validator. A new word a person sees there needs
 its English in `src/devices/language/en/editor.js`.
 
 ## Verify

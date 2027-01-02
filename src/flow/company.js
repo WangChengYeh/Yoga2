@@ -1,10 +1,10 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
-import { failedAloud } from './rooms.js?v=0.21.32';
-import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.21.32';
-import { stringOf } from './my-buildings.js?v=0.21.32';
-import { LEVELS } from '../levels/index.js?v=0.21.32';
-import { copyText } from '../devices/display/copy-text.js?v=0.21.32';
+import { failedAloud } from './rooms.js?v=0.21.33';
+import { pickPicture, needsTap, UNREADABLE } from '../devices/display/pick-picture.js?v=0.21.33';
+import { stringOf } from './my-buildings.js?v=0.21.33';
+import { LEVELS } from '../levels/index.js?v=0.21.33';
+import { copyText } from '../devices/display/copy-text.js?v=0.21.33';
 
 const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = t => (/[\u3400-\u9fff]/.test(t) ? 18 : 32 /* English letters are narrower */), PAGE = 12 /* houses, or strings, on one page */, cut = t => (t.length > LONG(t) ? `${t.slice(0, LONG(t))}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };

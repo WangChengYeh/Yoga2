@@ -3,12 +3,12 @@
 // The editor is a page of its own, so it runs in a frame, written here from its layout.html and editor.js. That frame may ask nothing of the network
 // (its Content-Security-Policy): the coach and the person's photos stay on the device. Only the web page has those files (scripts/sync-pages.mjs gives
 // their address); the apps have neither the files nor the choice (flow/custom.js).
-import { net as theNet } from '../devices/net/index.js?v=0.21.32';
-import { framed } from '../devices/display/editor-frame.js?v=0.21.32';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.32';
-import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.32';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.32';
-import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.32';
+import { net as theNet } from '../devices/net/index.js?v=0.21.33';
+import { framed } from '../devices/display/editor-frame.js?v=0.21.33';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.33';
+import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.33';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.33';
+import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.33';
 
 export const LOOK_EDITOR = 'look-editor'; // the name it holds the pause under
 const AGAIN = 4000; // ms: 「離開」 with an edit not put on is pressed twice
@@ -19,7 +19,7 @@ const ours = bytes => new Uint8Array(new Uint8Array(bytes)).buffer;
  *  longest side of a picture on this device. hidden(): what she has on that is not in her model, said once. held(on): the page behind stands still, its microphone shut. */
 export function createLookEditor({ url = '', document = globalThis.document, net = theNet, glb, name = () => null, limit = () => 4096, hidden = () => '', clothes = null, change = createCoachSwitch(), looks = createCoachStore({ db: 'yoga2.look' }),
   save = saveFile, page = framed, held = () => {}, tell = () => {}, now = () => performance.now(), onRuntime = () => {}, onFailure = () => {} } = {}) {
-  let open = null, busy = false, kept = null, closing = -Infinity; // open: { box, editor }; kept: the name of the look kept here, null: none
+  let open = null, busy = false, kept = null, full = false /* the last one was worn but there was no room to keep it */, closing = -Infinity; // open: { box, editor }; kept: the name of the look kept here, null: none
   const base = () => coachNow(name()) || coachUnder(name());
   const called = () => `${base()?.name || String(name() || '教練').replace(/\.glb$/i, '').replace(EDITED, '')}${EDITED}`;
   const read = () => looks.load().then(v => { kept = v?.name || null; return v; }, () => null);
@@ -31,13 +31,19 @@ export function createLookEditor({ url = '', document = globalThis.document, net
     if (busy || !open) return false; busy = true; const at = open, as = called();
     try {
       const bytes = ours(await at.editor.glb()); at.editor.notice('正在穿上…', 0);
-      let copy = null; await wear(bytes, as, () => { shut(); copy = looks.save(bytes, as).then(() => { kept = as; }, error => fail('keep', error)); /* no room for a second copy: she wears it all the same */ });
+      let copy = null; await wear(bytes, as, () => { shut(); copy = looks.save(bytes, as).then(() => { kept = as; full = false; }, error => { full = true; fail('keep', error); }); /* no room for a second copy: she wears it all the same */ });
       await copy; onRuntime('look-editor', { phase: 'worn' }); tell('穿上改好的造型了。'); return true;
     } catch (error) { if (open === at) at.editor.notice(/[\u4e00-\u9fff]/.test(error?.message) ? error.message : '沒有穿上，請再試一次。', 6000); else tell('改好的造型沒有穿上，從「改好的造型」再按一次。'); fail('wear', error); return false; } finally { busy = false; }
   }
+  const file = ending => `yoga2-${base()?.id || 'coach'}-look${ending}`;
+  /** A file the editor itself makes: a picture of the view, the view's settings. */
+  async function saveAs(blob, ending) {
+    const at = open; if (!at) return;
+    try { const done = await save(new Blob([blob], { type: blob.type }), file(ending)); at.editor.notice(savedMessage(done, '檔案') || '檔案在「下載」裡。'); } catch (error) { at.editor.notice('沒有存成，請再試一次。', 6000); fail('export', error); }
+  }
   async function exportIt() {
     if (busy || !open) return; busy = true; const at = open;
-    try { const file = `yoga2-${base()?.id || 'coach'}-look.glb`, done = await save(new Blob([await at.editor.glb()], { type: 'model/gltf-binary' }), file); at.editor.notice(savedMessage(done, 'GLB') || 'GLB 在「下載」裡。'); }
+    try { const done = await save(new Blob([await at.editor.glb()], { type: 'model/gltf-binary' }), file('.glb')); at.editor.notice(savedMessage(done, 'GLB') || 'GLB 在「下載」裡。'); }
     catch (error) { at.editor.notice(/[\u4e00-\u9fff]/.test(error?.message) ? error.message : '沒有存成，請再試一次。', 6000); fail('export', error); } finally { busy = false; }
   }
   /** 「離開」, Escape, a phone's back gesture on the dialog. What was edited and not put on is asked about once. */
@@ -57,10 +63,15 @@ export function createLookEditor({ url = '', document = globalThis.document, net
         held(true); tell('');
         const made = page({ document, url: new URL(url, document.baseURI).href, net, onClose: close }); mine.box = made.box;
         const [editor, bytes] = await Promise.all([made.ready, glb()]); if (open !== mine) return false; // closed while it came
-        await editor.open(bytes, { name: called(), limit: limit() }); if (open !== mine) return false;
+        await editor.open(bytes, { name: called(), limit: limit(), save: (blob, ending) => void saveAs(blob, ending) }); if (open !== mine) return false;
         mine.editor = editor; made.controls({ putOn, exportIt, close }); editor.select('rect'); const note = hidden(); if (note) editor.notice(note, 7000);
         onRuntime('look-editor', { phase: 'open', code: base()?.id || 'own' }); return true;
       } catch (error) { if (open !== mine) return false; shut(); fail('open', error); tell('「造型編輯」沒有打開，網路好一點再試一次。'); return false; }
+    },
+    /** Before another coach takes her place: the edited look she has on is kept here. false: there is no room for it, and it would be gone. */
+    async keep() {
+      const as = name(); if (!isEdited(as)) return true;
+      try { if (!full && (await looks.load())?.name === as) { kept = as; return true; } await looks.save(await glbBytes(await glb()), as); kept = as; full = false; return true; } catch (error) { fail('keep', error); return false; }
     },
     /** The look edited last, on her again. */
     async again() {
