@@ -1,6 +1,6 @@
 // A material's picture in a GLB changed for another, its bytes alone: nothing is drawn or read back. For 「造型編輯」 (flow/look-editor.js): Luna's 01, 05 and her
 // sports clothes are pictures put on her on the stage (outfit.js), not in her file; the editor shows her in the one she has on.
-import { glbBytes } from './coach-store.js?v=0.21.36';
+import { glbBytes } from './coach-store.js?v=0.21.37';
 const JSON_PART = 0x4e4f534a, four = n => Math.ceil(n / 4) * 4;
 
 /** glb: its bytes; material: its name; picture: a JPEG's or PNG's bytes. → a new GLB. The picture comes at the end of the file; the old one's bytes stay where they
