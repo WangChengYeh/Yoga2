@@ -3,6 +3,7 @@
 // is used on the coach who is there: what it says and what is drawn are looked at.
 //   node scripts/check-look-editor.mjs                 (CHROMIUM_BIN to pick Chrome, YOGA2_SOFTWARE=1 to draw without the graphics card)
 //   node scripts/check-look-editor.mjs --only=photo    only the checks with that in their name
+//   node scripts/check-look-editor.mjs --app=ios       the page the apps carry (npm run build first), as that app opens it: ios, android, mac, windows
 // Without a sound. Writes test-results/look-editor/: a picture after each check, result.json. Exits 1 when a check fails.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -15,7 +16,7 @@ import { closeWithTool } from './close-with-tool.mjs';
 import { drawWith, findChrome, freePort } from './chrome.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
 
-const root = resolve('.'), out = resolve('test-results/look-editor'), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), PORTRAIT = [390, 844];
+const app = process.argv.find(a => a.startsWith('--app='))?.slice(6) || '', root = resolve(app ? 'dist' : '.'), out = resolve(`test-results/look-editor${app && '-' + app}`), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), PORTRAIT = [390, 844];
 await rm(out, { recursive: true, force: true }); const files = join(out, 'files'), saved = join(out, 'saved'); await mkdir(files, { recursive: true }); await mkdir(saved);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg' };
 const server = createServer(async (ask, answer) => {
@@ -257,10 +258,12 @@ const CHECKS = [
   ['files: 操作說明 opens and shuts', async () => {
     await tab('files'); assert.equal(await ed("g('help').click();return g('guide').open&&g('guide').innerText.length>200"), true); assert.equal(await ed("g('done').click();return g('guide').open"), false);
   }],
-  ['files: 執行腳本 paints, and reaches neither what the page keeps, nor the page, nor the network; what is wrong with one is said', async () => {
+  ...(app ? [['files: a store’s app has no 執行腳本, and everything else of the menu', async () => {
+    await tab('files'); assert.deepEqual(await ed("return ['runScript','scriptFiles','choose','photoFile','png','help'].map(i=>Boolean(g(i)))"), [false, false, true, true, true, true]); assert.equal(await page('return window.__yoga2Custom().ok'), true, 'something made for one player is in the app');
+  }]] : [['files: 執行腳本 paints, and reaches neither what the page keeps, nor the page, nor the network; what is wrong with one is said', async () => {
     await page("localStorage.setItem('yoga2.check','x')"); dialogs.length = 0; await give('scriptFiles', 'good.glb-task.js', 'photo.png'); assert.match(await ed("return await until(()=>/腳本(執行完成|失敗)/.test(toast())&&toast(),60000)") || 'nothing was said', /腳本執行完成/); assert.match(dialogs.join(), /你信任的腳本/);
     await give('scriptFiles', 'bad.glb-task.js'); assert.ok(await ed("return await until(()=>toast().includes('材質 99'))"), 'a wrong material'); await give('scriptFiles', 'broken.glb-task.js'); assert.ok(await ed("return await until(()=>/腳本失敗.*SyntaxError/.test(toast()))"), 'a broken file'); await give('scriptFiles', 'photo.png'); assert.ok(await ed("return await until(()=>toast().includes('請同時選擇一支'))"), 'no script'); assert.equal(await ed("return d.querySelectorAll('iframe').length"), 0, 'its frame is left');
-  }],
+  }]]),
   ['files: 開啟模型 refuses what is no GLB, asks before an edit goes, and opens another one', async () => {
     await give('choose', 'notes.txt'); assert.ok(await ed("return await until(()=>toast().includes('.glb'))")); dialogs.length = 0; await give('choose', 'moving.glb'); assert.ok(await ed("return await until(()=>g('list').children.length===1)"), 'not opened'); assert.match(dialogs.join(), /放棄修改/);
   }],
@@ -309,7 +312,7 @@ const CHECKS = [
 
 const results = []; let inEditor = false;
 try {
-  await send('Page.enable'); await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: saved });
+  await send('Page.enable'); await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE + (app ? `;if(window===top)window.__yoga2App=${JSON.stringify(app)};` : '') }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: saved });
   await size(...PORTRAIT); await send('Page.navigate', { url: site }); await sleep(1500); await load(); await openEditor(); inEditor = true; await shot('opened');
   for (const [name, check] of CHECKS) {
     if (only && !name.includes(only)) continue; const begin = Date.now(), before = thrown.length; let error = null;

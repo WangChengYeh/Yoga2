@@ -183,6 +183,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 換衣服（5 件）、換褲子（5 條） | `src/coach/model/clothes.js`、`src/outfits/` | 一樣 | src/outfits/README.md | `clothes` |
 | 連點 Luna 7 下換運動裝 | `src/coach/model/outfit.js` | 一樣，只在 Cosplay 館 | README.md、PLAY_LEVELS.md | `outfit` |
 | 我的造型：存參考圖、上傳新造型，主機做成 3D 自動換上；再穿、移除 | `src/flow/my-outfit.js`、`report-server/outfits.py` | 只有網頁版 | README.md、src/outfits/README.md | `my-outfit`、`wardrobe`、`host-custom-flows`；`report-server/test_server.py`；自測「no player-made …」（確認 App 沒有） |
+| 造型編輯：在現在的教練身上圈範圍、貼照片、填顏色、抹勻；穿上、匯出 GLB、換回原來的 | `src/flow/look-editor.js`、`tools/glb-editor/` | 網頁版和四個 App；「執行腳本」只有網頁版 | MODULES.md、RULES.md | `look-editor`；`npm run test:look-editor`（加 `-- --app=ios` 測 App 的那一份） |
 | 看別人的造型：輸入字串 | `src/flow/my-outfit.js` | 只有網頁版 | README.md | `my-outfit` |
 | 建築公司：說想要的房子、加照片、送出；重做（蓋好前原來那棟還在）、移走；蓋好了但存不下就說，按那一棟再拿一次 | `src/flow/company.js`、`my-buildings.js` | 只有網頁版。App 進得去，只說「新的房子會跟著 App 更新一起出現在小鎮裡」 | README.md、report-server/README.md | `my-buildings`、`host-custom-flows`；`report-server/test_server.py` |
 | 我的街區：最多 16 棟；複製字串和 ID、看別人的房子、公開的房子、公開的字串 | `src/flow/company.js`、`src/flow/town-registry.js` | 只有網頁版 | README.md、MODULES.md | `my-buildings` |

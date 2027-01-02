@@ -28,8 +28,8 @@ const WORDS = { pick: '轉動', region: '選範圍', finish: '選好了', export
 const button = (doc, id, text, primary) => { const b = doc.createElement('button'); b.id = id; b.type = 'button'; b.textContent = text; b.className = primary ? 'primary' : 'border'; return b; };
 const relabel = (doc, id, text) => { const b = el(doc, id), last = [...b.childNodes].reverse().find(n => n.nodeType === 3 && n.data.trim()); if (last) last.data = text; };
 
-/** The dialog and the frame in it. net: devices/net. onClose(): the person wants out. → { box, ready: the editor (its window.glbEditor), controls(does) } */
-export function framed({ document, url, net, onClose }) {
+/** The dialog and the frame in it. net: devices/net. scripts: false leaves 執行腳本 out. onClose(): the person wants out. → { box, ready: the editor (its window.glbEditor), controls(does) } */
+export function framed({ document, url, net, scripts = true, onClose }) {
   const box = document.createElement('dialog'), frame = document.createElement('iframe'), wait = document.createElement('p'), stop = button(document, 'look-editor-stop', '離開');
   box.id = 'look-editor'; box.setAttribute('aria-label', '造型編輯'); box.setAttribute('data-html2canvas-ignore', ''); // a report's picture never holds the person's photo
   wait.textContent = '正在打開「造型編輯」…'; wait.setAttribute('role', 'status'); frame.title = '造型編輯'; frame.allow = 'fullscreen'; stop.onclick = onClose;
@@ -43,7 +43,7 @@ export function framed({ document, url, net, onClose }) {
   return { box, ready, controls({ putOn, exportIt, close }) {
     const doc = frame.contentDocument, head = one(doc, 'header'), title = doc.createElement('b'), shut = button(doc, 'app-close', '離開'), wear = button(doc, 'app-wear', '穿上', true);
     title.id = 'app-title'; title.textContent = '造型編輯'; head.prepend(shut, title); head.append(wear); el(doc, 'export').className = 'border'; for (const [id, text] of Object.entries(WORDS)) relabel(doc, id, text); el(doc, 'result').before(el(doc, 'combine')); el(doc, 'export').title = '匯出 GLB';
-    editorMenu(doc);
+    editorMenu(doc); if (!scripts) for (const id of ['runScript', 'scriptFiles']) el(doc, id).remove();
     shut.onclick = close; wear.onclick = putOn; el(doc, 'export').onclick = exportIt;
     if (english()) watchPage(doc); wait.remove(); stop.remove(); box.classList.add('ready'); frame.focus();
   } };
