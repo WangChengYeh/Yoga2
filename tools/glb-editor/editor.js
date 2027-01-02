@@ -1,3 +1,4 @@
+import * as gltfValidator from 'gltf-validator';
 import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -486,17 +487,31 @@ function writeGLB(png=null){
  if(total>0xffffffff)throw Error('輸出超過 GLB 大小上限。');
  return new Blob([u32(0x46546c67,2,total,n,0x4e4f534a),json,pad,u32(len,0x004e4942),...chunks,...extra],{type:'model/gltf-binary'});
 }
-on('export',async()=>{
- if(!root||drag||trial||writing)return;writing=true;id('export').disabled=true;
+async function exportModel(outputName,validate=false){
+ if(!root||drag||trial||writing)throw Error('模型尚未準備好');writing=true;id('export').disabled=true;
  try{
   const stamp=signature(),doc=original;let png=null;
   if(fabricVersion){notice('正在寫入無損貼圖…',0);const f=await new Promise(r=>cloth.cv.toBlob(r,'image/png'));png=new Uint8Array(await f.arrayBuffer())}
   if(stamp!==signature()||doc!==original)throw Error('模型已變動，請重新另存。');
-  const blob=writeGLB(png);download(blob,'-edited.glb');
+  const blob=writeGLB(png);
+  let validation=null;
+  if(validate){
+   notice('正在驗證 GLB 與 UV 資料…',0);
+   const report=await gltfValidator.validateBytes(new Uint8Array(await blob.arrayBuffer()),{maxIssues:100000,writeTimestamp:false});
+   validation={errors:report.issues.numErrors,warnings:report.issues.numWarnings};
+   if(report.issues.truncated||validation.errors)throw Error('GLB 驗證失敗：'+validation.errors+' 個錯誤');
+  }
+  if(outputName){
+   if(!/^[^/\\]+\.glb$/i.test(outputName))throw Error('輸出名稱必須是 GLB 檔名');
+   const a=document.createElement('a');a.download=outputName;a.href=URL.createObjectURL(blob);a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+  }else download(blob,'-edited.glb');
   savedKey=signature();editorSync();
-  notice('已建立 GLB 副本 · '+(blob.size/1e6).toFixed(2)+' MB');
- }catch(err){console.error(err);notice('另存失敗，'+err.message,6000)}finally{writing=false;id('export').disabled=false}
-});
+  notice('已建立 GLB 副本 · '+(blob.size/1e6).toFixed(2)+' MB'+(validation?' · 驗證零錯誤':''));
+  return validation;
+ }finally{writing=false;id('export').disabled=false}
+}
+on('export',()=>exportModel().catch(err=>{console.error(err);notice('另存失敗，'+err.message,6000)}));
 
 // A read-only triangle selection, drawn separately from the model and its materials.
 let regionMode='',stroke=null,marks=[],markDirty=false;
@@ -874,8 +889,8 @@ on('apply',()=>{
 });
 const photo=id('photoCanvas'),photoCtx=photo.getContext('2d',{willReadFrequently:true});
 on('photoOpen',()=>id('photoFile').click());
-id('photoFile').onchange=async e=>{
- const f=e.target.files[0];e.target.value='';if(!f)return;
+async function importPhoto(f){
+ if(!f)throw Error('缺少照片');
  try{
   if(!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
   const bmp=await createImageBitmap(f),scale=Math.min(1,1600/Math.max(bmp.width,bmp.height));
@@ -883,7 +898,11 @@ id('photoFile').onchange=async e=>{
   photoCtx.drawImage(bmp,0,0,photo.width,photo.height);bmp.close();
   id('photoBox').hidden=false;id('photoOpen').textContent='更換照片';
   id('photoHint').textContent='點照片取色，或按照片貼到選區。';
- }catch{notice('照片無法讀取，請使用 JPG、PNG 或 WebP。')}
+ }catch{throw Error('照片無法讀取，請使用 JPG、PNG 或 WebP。')}
+}
+id('photoFile').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(f)importPhoto(f).catch(err=>notice(err.message));
 };
 photo.onclick=e=>{
  if(!cloth||!clothSelection.size){notice('請先在模型上圈選可填補區域');return}
@@ -919,14 +938,16 @@ function projectColors(record){
  if(radius&&!record.edgeDistances)record.edgeDistances=selectionEdgeDistances(loc,width,region);
  const colors=new Uint8ClampedArray(loc.length*4);
  for(let i=0;i<loc.length;i++){
-  const x=(record.xy[2*i]-l)/w-.5-dx,y=(record.xy[2*i+1]-t)/h-.5-dy;
-  const u=Math.max(0,Math.min(photo.width-1,((c*x+s*y)/scale+.5)*(photo.width-1)));
-  const v=Math.max(0,Math.min(photo.height-1,((-s*x+c*y)/scale+.5)*(photo.height-1)));
+  const x=record.xy[2*i]-l-w*(.5+dx),y=record.xy[2*i+1]-t-h*(.5+dy);
+  const imageScale=Math.max(w/photo.width,h/photo.height)*scale;
+  const pu=(c*x+s*y)/(imageScale*photo.width)+.5,pv=(-s*x+c*y)/(imageScale*photo.height)+.5;
+  const u=Math.max(0,Math.min(photo.width-1,pu*(photo.width-1)));
+  const v=Math.max(0,Math.min(photo.height-1,pv*(photo.height-1)));
   const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(x0+1,photo.width-1),y1=Math.min(y0+1,photo.height-1),fx=u-x0,fy=v-y0;
   const sample=k=>
    (1-fy)*((1-fx)*src[4*(y0*photo.width+x0)+k]+fx*src[4*(y0*photo.width+x1)+k])+
    fy*((1-fx)*src[4*(y1*photo.width+x0)+k]+fx*src[4*(y1*photo.width+x1)+k]);
-  const opacity=featherOpacity(record.edgeDistances?.[i]??0,radius)*sample(3)/255;
+  const opacity=(pu>=0&&pu<=1&&pv>=0&&pv<=1?1:0)*featherOpacity(record.edgeDistances?.[i]??0,radius)*sample(3)/255;
   for(let k=0;k<3;k++){
    const base=record.before[i]>>>(8*k)&255;
    colors[4*i+k]=base+(sample(k)-base)*opacity;
@@ -1075,3 +1096,85 @@ function updateGrowSize(value){
 }
 id('growSize').oninput=e=>updateGrowSize(e.target.value);
 id('growNumber').onchange=e=>updateGrowSize(e.target.value);
+
+// A script selects UVs on the target mesh. The original geometry and UV
+// attributes are retained by writeGLB; only the base-color texture is edited.
+function selectScriptUV({material,polygon}){
+ if(!root||trial||writing)throw Error('請先開啟模型並完成目前預覽');
+ if(!Array.isArray(polygon)||polygon.length<3||polygon.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1)))
+  throw Error('polygon 必須包含至少三個 0 到 1 的 UV 座標');
+ const target=paintCandidates.findIndex(c=>c.materialIndex===material);
+ if(target<0)throw Error('找不到具有 UV 的指定材質 '+material);
+ if(fabricVersion&&cloth?.materialIndex!==material)throw Error('同一工作階段只能編輯一個材質');
+ if(id('paintTarget').value!==String(target)){
+  id('paintTarget').value=String(target);id('paintTarget').dispatchEvent(new Event('change'));
+ }
+ if(!cloth||cloth.materialIndex!==material)throw Error('無法切換編輯材質');
+ const w=width,px=polygon.map(p=>p[0]*w),py=polygon.map(p=>p[1]*w);
+ const left=Math.max(0,Math.floor(Math.min(...px))),top=Math.max(0,Math.floor(Math.min(...py)));
+ const right=Math.min(w,Math.ceil(Math.max(...px))),bottom=Math.min(w,Math.ceil(Math.max(...py)));
+ const bw=right-left,bh=bottom-top;
+ if(bw<1||bh<1||bw*bh>4000000)throw Error('UV 選區範圍無效或超過 400 萬像素');
+ const mask=document.createElement('canvas');mask.width=bw;mask.height=bh;
+ const ctx=mask.getContext('2d',{willReadFrequently:true});
+ ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(px[0],py[0]);
+ for(let i=1;i<px.length;i++)ctx.lineTo(px[i],py[i]);ctx.closePath();ctx.clip();
+ const item=cloth.torso,g=item.o.geometry,uv=g.attributes.uv,idx=g.index;
+ const count=idx?idx.count:uv.count,faces=new Set();
+ for(let f=0;f+2<count;f+=3){
+  const p=[0,1,2].map(k=>{const i=idx?idx.getX(f+k):f+k;return [uv.getX(i)*w,uv.getY(i)*w]});
+  if(Math.max(...p.map(q=>q[0]))<left||Math.min(...p.map(q=>q[0]))>right||
+     Math.max(...p.map(q=>q[1]))<top||Math.min(...p.map(q=>q[1]))>bottom)continue;
+  ctx.beginPath();ctx.moveTo(...p[0]);ctx.lineTo(...p[1]);ctx.lineTo(...p[2]);ctx.closePath();ctx.fill();
+  faces.add(f/3);
+ }
+ const data=ctx.getImageData(0,0,bw,bh).data,selection=new Set(),points=new Map();
+ for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(data[4*(y*bw+x)+3]>=128){
+  const address=(top+y)*w+left+x;selection.add(address);points.set(address,[left+x,top+y]);
+ }
+ if(!selection.size)throw Error('UV 選區沒有覆蓋目標網格');
+ loadTextile();endRegion();clearMarks();clothSelection=selection;projection=points;
+ selectedFaces.set(item,faces);markFaces(item,faces);updateRegionUI();dirty=true;
+ return selection.size;
+}
+function projectScriptPhoto(options={}){
+ if(!clothSelection.size||trial)throw Error('請先選取 UV 區域');
+ const defaults={scale:100,rotation:0,x:0,y:0,feather:32,strength:100};
+ const controls={scale:'pScale',rotation:'pAngle',x:'pX',y:'pY',feather:'pFeather',strength:'power'};
+ for(const [key,control] of Object.entries(controls)){
+  const value=options[key]??defaults[key],el=id(control);
+  if(!Number.isFinite(value)||value<+el.min||value>+el.max)throw Error('無效參數 '+key);
+  el.value=String(value);
+ }
+ const loc=Uint32Array.from(clothSelection);
+ let l=width,r=0,t=width,b=0;
+ for(const p of loc){const x=p%width,y=Math.floor(p/width);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ trial={fabric:true,loc,before:Uint32Array.from(loc,p=>cloth.rgba[p]),after:new Uint32Array(loc.length),
+  region:[l,t,r-l+1,b-t+1],rgb:[128,128,128],ring:[128,128,128],prev:fabricVersion,photo:true,samples:0};
+ endRegion();reviewing(true);id('projectControls').hidden=false;showTrial();
+}
+on('runScript',()=>id('scriptFiles').click());
+id('scriptFiles').onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+ const scripts=files.filter(f=>/\.(m?js)$/i.test(f.name));
+ if(scripts.length!==1){notice('請同時選擇一支 JavaScript 腳本及其 GLB、照片。');return}
+ if(new Set(files.map(f=>f.name)).size!==files.length){notice('檔名不可重複。');return}
+ const byName=new Map(files.map(f=>[f.name,f]));
+ const file=name=>{const f=byName.get(name);if(!f)throw Error('未選擇檔案 '+name);return f};
+ const api={
+  async open(name){const previous=root;await load(file(name));if(root===previous)throw Error('模型未載入')},
+  selectUV:selectScriptUV,
+  async loadPhoto(name){await importPhoto(file(name))},
+  project:projectScriptPhoto,
+  apply(){if(!trial)throw Error('沒有可套用的預覽');id('apply').click()},
+  async exportGLB(name){return exportModel(name,true)}
+ };
+ const url=URL.createObjectURL(scripts[0]);
+ try{
+  if(!confirm('執行所選 JavaScript 腳本？請只執行你信任的腳本。'))return;
+  const module=await import(url);
+  if(typeof module.default!=='function')throw Error('腳本必須匯出 default async function');
+  await module.default(api);notice('腳本執行完成。');
+ }catch(err){console.error(err);notice('腳本失敗：'+err.message,6000)}
+ finally{URL.revokeObjectURL(url)}
+};
