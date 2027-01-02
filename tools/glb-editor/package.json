@@ -2,7 +2,17 @@
   "name": "yoga2-glb-editor",
   "private": true,
   "type": "module",
-  "scripts": {"build": "node build.mjs", "test": "node --test *.test.mjs"},
-  "dependencies": {"three": "0.180.0"},
-  "devDependencies": {"esbuild": "0.25.12"}
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test *.test.mjs",
+    "test:browser": "npm run build && node browser-tests/photo-uv.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0"
+  }
 }

@@ -1,3 +1,4 @@
+import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -913,15 +914,23 @@ function projectColors(record){
  const [l,t,w,h]=record.bounds,scale=+id('pScale').value/100,
  angle=+id('pAngle').value*Math.PI/180,dx=+id('pX').value/100,dy=+id('pY').value/100;
  const c=Math.cos(angle),s=Math.sin(angle),src=photoCtx.getImageData(0,0,photo.width,photo.height).data;
+ const radius=+id('pFeather').value;
+ id('pFeatherValue').textContent=radius+' px';
+ if(radius&&!record.edgeDistances)record.edgeDistances=selectionEdgeDistances(loc,width,region);
  const colors=new Uint8ClampedArray(loc.length*4);
  for(let i=0;i<loc.length;i++){
   const x=(record.xy[2*i]-l)/w-.5-dx,y=(record.xy[2*i+1]-t)/h-.5-dy;
   const u=Math.max(0,Math.min(photo.width-1,((c*x+s*y)/scale+.5)*(photo.width-1)));
   const v=Math.max(0,Math.min(photo.height-1,((-s*x+c*y)/scale+.5)*(photo.height-1)));
   const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(x0+1,photo.width-1),y1=Math.min(y0+1,photo.height-1),fx=u-x0,fy=v-y0;
-  for(let k=0;k<3;k++)colors[4*i+k]=
+  const sample=k=>
    (1-fy)*((1-fx)*src[4*(y0*photo.width+x0)+k]+fx*src[4*(y0*photo.width+x1)+k])+
    fy*((1-fx)*src[4*(y1*photo.width+x0)+k]+fx*src[4*(y1*photo.width+x1)+k]);
+  const opacity=featherOpacity(record.edgeDistances?.[i]??0,radius)*sample(3)/255;
+  for(let k=0;k<3;k++){
+   const base=record.before[i]>>>(8*k)&255;
+   colors[4*i+k]=base+(sample(k)-base)*opacity;
+  }
  }
  return colors;
 }
@@ -931,7 +940,7 @@ on('project',()=>{
  if(!trial)return;
  trial.photo=true;id('projectControls').hidden=false;showTrial();
 });
-for(const key of ['pScale','pAngle','pX','pY'])id(key).oninput=()=>showTrial();
+for(const key of ['pScale','pAngle','pX','pY','pFeather'])id(key).oninput=()=>showTrial();
 
 on('smooth',()=>{
  if(!cloth||!clothSelection.size||trial||writing)return;
