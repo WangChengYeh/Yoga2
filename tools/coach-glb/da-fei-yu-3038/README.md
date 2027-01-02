@@ -54,9 +54,9 @@ t=tools/coach-glb/da-fei-yu-3038
 f=public/coaches/da-fei-yu.glb
 git show ba4adaafd:$f > /tmp/dfy-flow.glb
 python3 $t/proportions.py /tmp/dfy-flow.glb /tmp/dfy-fit.glb
-cmp /tmp/dfy-fit.glb $f
-node $t/measure-fit.mjs /tmp/dfy-flow.glb $f
-node $t/measure-nape.mjs /tmp/dfy-flow.glb $f
+git show 853ddf7d2:$f | cmp /tmp/dfy-fit.glb -
+node $t/measure-fit.mjs /tmp/dfy-flow.glb /tmp/dfy-fit.glb
+node $t/measure-nape.mjs /tmp/dfy-flow.glb /tmp/dfy-fit.glb
 ```
 
 [側面](side-fit.jpg) · [背面](back-fit.jpg) · [正面](front-fit.jpg)
@@ -72,3 +72,24 @@ node $t/measure-nape.mjs /tmp/dfy-flow.glb $f
 | 側面尾巴最低點距頂 | 90.1 | 82.5 | 90.1 |
 
 正面畫的尾鰭比背面更往外伸，單一靜態模型優先對齊側面及背面。保留原有裙長、頭部與關節。長尾影響站姿的外框中心，因此僅這個版本在 Hips 設定 centerOnHips，縮放後重新取站姿骨盆的位置。頸後 115 幀折角第 95 百分位由 5.86° 降至 4.33°，最大由 7.46° 降至 6.92°。
+
+## 長髮貼背與分層髮尾（#3089）
+
+[站姿 90°、125°、180°](locks89.jpg) · [前彎、嬰兒式第 20 秒](fold89.jpg)
+
+```sh
+t=tools/coach-glb/da-fei-yu-3038
+f=public/coaches/da-fei-yu.glb
+git show 853ddf7d2:$f > /tmp/dfy-fit.glb
+python3 $t/drape.py /tmp/dfy-fit.glb /tmp/dfy-drape.glb
+cmp /tmp/dfy-drape.glb $f
+python3 $t/check-drape.py /tmp/dfy-fit.glb $f
+node $t/measure-fit.mjs /tmp/dfy-fit.glb $f
+node $t/measure-drape.mjs /tmp/dfy-fit.glb $f
+```
+
+收回外飄的髮帶，十束長髮沿背部重排，末端漸細並分開。保留原骨架和權重。站姿髮寬維持身高的 70.7%，髮尾距頂 74.0%，側面後伸從 40.7% 收至 20.1%。這是靜態網格配合既有蒙皮，沒有新增重力模擬。
+
+每束取最末一圈的中心，減去往前六圈的中心高度。十束中的最大值在前彎由 +5.3 cm 變為 −0.2 cm，在嬰兒式由 +8.1 cm 變為 −11.1 cm。正值代表上翹。兩個姿勢都取第 20 秒。
+
+大肥魚的六個形變通道不符合 Luna 檢查器的入口條件。check-drape.py 直接對這十束呼叫 Body Lab 的 inside，在每個三角面中心沿三個方向取最多相距 2 mm 的顏色。4,088 個面中，平均色階差超過 6 的面由 466 減到 59。這個程式也核對只有指定髮束、後髮的位置、法線和 UV 允許變化。
