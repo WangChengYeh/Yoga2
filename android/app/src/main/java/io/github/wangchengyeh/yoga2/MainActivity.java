@@ -99,6 +99,7 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;
+                if (!request.isForMainFrame() && "about".equals(url.getScheme())) return false; // a frame the page writes itself (造型編輯)
                 // Other sites open in the browser: web addresses only (issue 680, as the Windows app); another scheme is
                 // not opened, and a browser that is missing does not stop the app.
                 String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(java.util.Locale.ROOT);

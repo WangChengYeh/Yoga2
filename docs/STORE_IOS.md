@@ -5,7 +5,7 @@
 
 ## 一、只有人能做的
 
-**現況（2026-12-24）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以，已經上傳過好幾版；現在是哪一版，看 App Store Connect 的 TestFlight。還沒送審（ChengYeh 2026-12-23 確認）；商店截圖見下面「五、截圖」。
+**現況（2027-01-02）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以，已經上傳過好幾版；現在是哪一版，看 App Store Connect 的 TestFlight。送審到哪一步，看 App Store Connect；商店截圖見下面「五、截圖」。
 
 
 1. **加入 Apple Developer Program**：<https://developer.apple.com/programs/enroll/>，一年 99 美元，用自己的 Apple 帳號登入並付款，可能要驗證身分。現在 Xcode 裡的是免費的個人團隊：只能裝到自己的 iPhone，不能上架，也不能用 TestFlight。
@@ -50,8 +50,8 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   | **裝置 ID** | 不送 | 只有選「雲端 AI」時：中轉站給這支手機的編號，用來找到它；在選單可以刪，90 天沒用也會刪，備份最多再留 30 天（#2880） |
   | **其他診斷資料** | 執行紀錄、版本、裝置類型、效能紀錄 | App 的設定和狀態 |
 
-  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
-- **年齡分級**：照實填，要是 **13+**（ChengYeh 2027-01-02：「要提升到13+」）。Cosplay 館 Luna 的「換衣服」有「01 花瓣胸貼」（胸貼加丁字褲），所以「性或裸露（Sexual Content or Nudity）」填「不常（Infrequent）」，蘋果照這一題就算成 13+（[各題的定義和分級](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)）。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「不常」。送出前看後台算出來的是不是 13+；不是，就在「年齡類別與覆寫」選調高到 13+。截圖和說明不放這套造型。
+  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。「造型編輯」（Cosplay 館）是在裝置上改教練的樣子，照片和模型不上傳，也不給別的使用者看；「執行腳本」不在 App 裡。
+- **年齡分級**：要是 **13+**。每一題怎麼填在 [STORE.md](STORE.md) 二，三家商店的答案要一致。
 - **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
 - **版權**：© 2026 的後面填人自己要公開的名字。
@@ -64,12 +64,12 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 
 照這個順序做：
 
-1. 等 Agent 1 說版本定了，在 App Store Connect 選那一版的建置號碼（打包時印「for review」的那個，見二）。版號：Agent 1 定版後填在這裡。
+1. 等 Agent 1 說版本定了，在 App Store Connect 選那一版的建置號碼（打包時印「for review」的那個，見二）。**送審版：0.21.42**（四個平台同一版，見 [STORE.md](STORE.md)）。
 2. 主要語言是繁體中文：版本頁貼「中文頁」的宣傳文字、關鍵字、說明，放中文截圖；副標在左邊「App 資訊」。
 3. 右上角按語言名稱 → 「未在地化」裡的 **英文（美國）** 旁邊按 ＋。截圖會先帶中文的過來，要換成英文的五張；說明和關鍵字是空的，貼「英文頁」的宣傳文字、關鍵字、說明。
 4. 左邊「App 資訊」，右上角一樣切到英文（美國）：名稱、英文頁的副標、隱私權政策網址（<https://wangchengyeh.github.io/Yoga2/privacy.html>，同一頁有中英文）。
 5. 支援網址、行銷網址兩種語言填一樣的（見三）。
-6. 「App 審查資訊」的備註只有一份，貼「給審查人員的備註」。不用帳號，「需要登入」不要勾。
+6. 「App 審查資訊」的備註只有一份，貼「給審查人員的備註」。不用帳號，「需要登入」不要勾。聯絡人的姓名、電話、信箱由帳號持有人自己填，不寫在這裡（這個 repo 是公開的）。
 7. 第一次上架沒有「此版本的新增內容」這一格；第二版起才要填。
 8. 看過一次，按「送交審查」。
 
@@ -157,16 +157,21 @@ App 是英文時，按鈕的名字就是下面寫的這些。
 **備註**（4000 位元組內）
 
 ```text
-The app is in English and Traditional Chinese. On a phone set to English it starts in English; "中文 / English" at the top of the ⋯ menu changes everything: the screen, the coach's voice, the voice commands and the AI's answers.
-No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Besides Cloud AI (below), two things are sent to us, each only when the person presses it: "Report a problem" (the diagnostics, which hold the body's joint positions of about the last two minutes when the camera was on, as numbers and never as images; a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
-The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device unless an AI the person connects takes them, and a course pack is data only (no code is run from it).
-Tap the map button at the top right, then a building, to enter a level. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: comparing the person's pose with the coach's, and hands-free voice control from two meters away, are what the lessons are built on. Either can be refused; it then stays off with its button crossed out, the app does not ask again until the person taps that button, and every lesson still works. No camera picture leaves the device unless the person turns on "Let an AI operate the app" and agrees (below).
-"Let an AI operate the app" is off by default. To see it: ⋯ menu → Voice and AI → AI mode → choose "Wi-Fi AI" (the consent screen comes first). The "AI" icon at the top right of the screen (crossed out while this is off) turns it on too, with the same consent screen first; while it is on, one tap on that icon turns it off. Each time, the app first says that all of its information, the camera image included, goes to the outside AI the person connects, and opens nothing until they agree. With "Wi-Fi AI" it then answers HTTPS requests from the same Wi-Fi only, and only with the key shown there, and nothing of it goes to our server. It can take down and replace the coach model and the course packs that the person imported into this app; it reaches no other file on the phone. Turning it on shuts the camera and the microphone. After that each opens only when the person taps its own button and agrees on a screen that says what the AI will receive; the AI cannot open either, and each camera picture it takes is marked on the screen. It stops when the app leaves the screen.
-"Cloud AI", the third choice in the same menu, lets an AI in the cloud (Claude or ChatGPT) do the same, after its own consent screen. The information passes through our relay on Cloudflare, which does not store or log the camera picture, the words or the poses; it stores a number for the device, hashes of the keys, the name of the AI that signed in and the app's list of commands, deleted from the menu or after 90 days unused (backups up to 30 days more). To try it: choose "Cloud AI" and agree; the menu shows an address and a sign-in code; in Claude (Settings → Connectors → Add custom connector) or ChatGPT add that address, and type the code on the page that opens. With the menu's personal relay, on the person's own computer, nothing passes through us.
-Voice control uses iOS speech recognition, in English or Traditional Chinese as chosen, on the device where the phone supports it; otherwise Apple's own speech service handles it, and we never receive the sound. The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under Voice and AI downloads an open model (about 2.6 GB of data, no code); the app works without it.
+PURPOSE: a yoga practice app in a small 3D town. A 3D coach shows each pose and the camera helps the person compare. Not a medical app; questions about illness get only the advice to ask a doctor.
+The app is in English and Traditional Chinese: "中文 / English" at the top of the ⋯ menu changes the screen, the voices, the voice commands and the AI.
+HOW TO USE: no account. Tap the map button at the top right, then a building, to enter a level: eleven of the 15 have a short show, then a lesson. The app asks for the camera and the microphone, with the system's own prompts, when it is first opened: the lessons compare the person's pose with the coach's and are run by voice from two meters away. Either can be refused; it stays off with its button crossed out, the app asks again only on a tap of it, and every lesson still works.
+DATA: the town, lessons, shows, pose estimate and AI run on the device; the app downloads no code. No camera picture leaves the device unless the person turns on "Let an AI operate the app" and agrees. Besides Cloud AI (below), two things are sent to us, each only when the person asks for it: "Report a problem" (diagnostics, with the body's joint positions of about the last two minutes when the camera was on, as numbers, never images; a line the person writes; one picture of the screen, never the camera) and "Report this answer" (one AI answer, never what the person said). Both go to the developer's server, which posts them publicly on GitHub.
+The person can import a coach model (GLB) and course pack (JSON, data only), and in Cosplay Hall recolor the coach or put an own photo on her ("Edit look"); all stay on the device, unseen by other users, unless an AI the person connects takes them.
+OUTSIDE AI: "Let an AI operate the app" is off by default. ⋯ menu → Voice and AI → AI mode → "Wi-Fi AI", or the "AI" icon at the top right (one tap turns it off again). A consent screen first says that all of the app's information, camera image included, goes to that AI; nothing opens until they agree. "Wi-Fi AI" answers HTTPS requests from the same Wi-Fi only, with the key shown there; nothing goes to our server. The AI can take down and replace the coach model and the course packs the person imported, and reaches no other file. Turning it on shuts the camera and the microphone; each opens only when the person taps its button and agrees again, never by the AI, and each camera picture taken is marked on the screen. It stops when the app leaves the screen.
+"Cloud AI", in the same menu, lets Claude or ChatGPT do the same after its own consent screen, through our relay on Cloudflare. The relay does not store or log the camera picture, the words or the poses; it stores a device number, hashes of keys, the name of the AI and the app's list of commands, deleted from the menu or after 90 days unused (backups up to 30 days more). To try it, agree, add the address shown to Claude (Settings → Connectors → Add custom connector) or ChatGPT, and type the sign-in code on the page that opens. With the personal relay on the person's own computer nothing passes through us.
+SERVICES: Apple speech recognition, on the device where supported, otherwise by Apple; we never receive the sound. The AI is Apple Intelligence where available; otherwise "Allow AI model download" gets Google's open Gemma 4 E2B (about 2.6 GB of data) from Hugging Face. It is optional.
+REGIONS: the same everywhere.
+AGE: in Cosplay Hall, Luna's wardrobe has one optional outfit, "01 Petal covers" (adhesive petals and a thong). No full nudity, no sexual act. Two shows are fights, without blood.
+RIGHTS: coaches made by the developer on MakeHuman (CC0); Luna's top by punkduck (CC BY 3.0, recolored), hair by Rehman Polanski (CC0); the whale-girl coach is fan art under CC BY-NC-SA 4.0, credited in the app and used non-commercially; scans from Poly Haven, taxi by Kenney (CC0); songs made by us with Google Lyria, other music by our own program.
+No purchases, no ads.
 ```
 
 ## 五、截圖
 
 App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG，不要透明層。7 張，在 `store/ios/screenshots/`：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館、夜總會、MV 模式；英文的七張在 `store/ios/screenshots/en/`，同樣的地方。`overview-0.21.10.jpg` 是十四張的總覽（上排中文，下排英文）。
-0.21.10（`36c51ce7f`），2027-01-01 在 iPhone 15 Pro 模擬器（iOS 17.5）上用 `xcrun simctl io screenshot` 截的，1179×2556，沒有縮放、裁切或修圖。狀態列用 `simctl status_bar` 設成 9:41、滿格、滿電。截圖用的是模擬器 App 的複本：網頁裡加了一段把聲音關掉、聽指令換畫面的程式，畫面本身沒有改。麥克風、相機、外部 AI 都關著。畫面的時間點（秒）：沙灘 21.4、健身房 5.4、海洋生物館 27.3、夜總會中文 16.5／英文 15.5、MV 中文 8／英文 22；瑜伽課在整堂的 .35，用選單的「受力點和肌肉」關掉標示，藍圈才不會蓋住腳（同一個開關，橘色的肌肉也一起不見）。教練外觀或介面改了要重拍。
+0.21.10（`36c51ce7f`），2027-01-01 在 iPhone 15 Pro 模擬器（iOS 17.5）上用 `xcrun simctl io screenshot` 截的，1179×2556，沒有縮放、裁切或修圖。狀態列用 `simctl status_bar` 設成 9:41、滿格、滿電。截圖用的是模擬器 App 的複本：網頁裡加了一段把聲音關掉、聽指令換畫面的程式，畫面本身沒有改。麥克風、相機、外部 AI 都關著。畫面的時間點（秒）：沙灘 21.4、健身房 5.4、海洋生物館 27.3、夜總會中文 16.5／英文 15.5、MV 中文 8／英文 22；瑜伽課在整堂的 .35，用選單的「受力點和肌肉」關掉標示，藍圈才不會蓋住腳（同一個開關，橘色的肌肉也一起不見）。教練外觀或介面改了要重拍：**0.21.32 起 Luna 換了運動服，0.21.42 送審前要重拍**，不放「01 花瓣胸貼」。

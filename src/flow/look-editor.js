@@ -1,23 +1,23 @@
 // 流程層・造型編輯 (docs/MODULES.md; the person, 2027-01-02: 「cosplay 那一個就應該要有编辑能力」「叫做造型编辑」): the coach who is there is opened in the GLB
 // Editor (tools/glb-editor/, ChatGPT's; the same files, no second editor), over the whole page; 「穿上」 puts the edited one on in place, 「匯出 GLB」 saves it.
 // The editor is a page of its own, so it runs in a frame, written here from its layout.html and editor.js. That frame may ask nothing of the network
-// (its Content-Security-Policy): the coach and the person's photos stay on the device. Only the web page has those files (scripts/sync-pages.mjs gives
-// their address); the apps have neither the files nor the choice (flow/custom.js).
-import { net as theNet } from '../devices/net/index.js?v=0.21.41';
-import { framed } from '../devices/display/editor-frame.js?v=0.21.41';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.41';
-import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.41';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.41';
-import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.41';
+// (its Content-Security-Policy): the coach and the person's photos stay on the device. The web page and the four apps have it (「所有版本都上」); the files'
+// address comes from scripts/sync-pages.mjs and scripts/build.mjs. 執行腳本 alone is the web page's: a store takes no app that runs a program from elsewhere.
+import { net as theNet } from '../devices/net/index.js?v=0.21.42';
+import { framed } from '../devices/display/editor-frame.js?v=0.21.42';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.42';
+import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.42';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.42';
+import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.42';
 
 export const LOOK_EDITOR = 'look-editor'; // the name it holds the pause under
 const AGAIN = 4000; // ms: 「離開」 with an edit not put on is pressed twice
 
 /** The frame's bytes as this page's own: an ArrayBuffer made in the frame is no ArrayBuffer here (instanceof), and no check would take it. */
 const ours = bytes => new Uint8Array(new Uint8Array(bytes)).buffer;
-/** url: where tools/glb-editor/ is, or '' (no editor here). glb(): the coach's bytes now. name(): the name her GLB is kept under, null for Luna. limit(): the
+/** url: where tools/glb-editor/ is, or '' (no editor here). scripts: is 執行腳本 there? glb(): the coach's bytes now. name(): the name her GLB is kept under, null for Luna. limit(): the
  *  longest side of a picture on this device. hidden(): what she has on that is not in her model, said once. held(on): the page behind stands still, its microphone shut. */
-export function createLookEditor({ url = '', document = globalThis.document, net = theNet, glb, name = () => null, limit = () => 4096, hidden = () => '', clothes = null, change = createCoachSwitch(), looks = createCoachStore({ db: 'yoga2.look' }),
+export function createLookEditor({ url = '', scripts = true, document = globalThis.document, net = theNet, glb, name = () => null, limit = () => 4096, hidden = () => '', clothes = null, change = createCoachSwitch(), looks = createCoachStore({ db: 'yoga2.look' }),
   save = saveFile, page = framed, held = () => {}, tell = () => {}, now = () => performance.now(), onRuntime = () => {}, onFailure = () => {} } = {}) {
   let open = null, busy = false, kept = null, full = false /* the last one was worn but there was no room to keep it */, closing = -Infinity; // open: { box, editor }; kept: the name of the look kept here, null: none
   const base = () => coachNow(name()) || coachUnder(name());
@@ -61,10 +61,10 @@ export function createLookEditor({ url = '', document = globalThis.document, net
       if (!url || busy || open) return false; const mine = open = { box: null, editor: null };
       try {
         held(true); tell('');
-        const made = page({ document, url: new URL(url, document.baseURI).href, net, onClose: close }); mine.box = made.box;
+        const made = page({ document, url: new URL(url, document.baseURI).href, net, scripts, onClose: close }); mine.box = made.box;
         const [editor, bytes] = await Promise.all([made.ready, glb()]); if (open !== mine) return false; // closed while it came
         await editor.open(bytes, { name: called(), limit: limit(), save: (blob, ending) => void saveAs(blob, ending) }); if (open !== mine) return false;
-        mine.editor = editor; made.controls({ putOn, exportIt, close }); editor.select('rect'); const note = hidden(); if (note) editor.notice(note, 7000);
+        mine.editor = editor; mine.has = made.has; made.controls({ putOn, exportIt, close }); editor.select('rect'); const note = hidden(); if (note) editor.notice(note, 7000);
         onRuntime('look-editor', { phase: 'open', code: base()?.id || 'own' }); return true;
       } catch (error) { if (open !== mine) return false; shut(); fail('open', error); tell('「造型編輯」沒有打開，網路好一點再試一次。'); return false; }
     },
@@ -80,5 +80,15 @@ export function createLookEditor({ url = '', document = globalThis.document, net
       catch (error) { fail('again', error); tell('改好的造型沒有穿上，請再試一次。'); return false; } finally { busy = false; }
     },
     close, putOn, exportIt,
+    /** Each app's self-test, in its own web view: it opens, the coach in it comes out as a GLB, it shuts. Nothing is put on or kept. */
+    async selfTest() {
+      const began = now(), steps = [], step = (name, ok, detail = '') => steps.push({ name, ok: Boolean(ok), detail: String(detail) });
+      try {
+        step('opens', await this.open()); const at = open;
+        if (at?.editor) { const bytes = new Uint8Array(await at.editor.glb()); step('the coach comes out as a GLB', bytes.length > 1e5 && String.fromCharCode(...bytes.slice(0, 4)) === 'glTF', `${bytes.length} bytes`); step('執行腳本 only where it may be', at.has('runScript') === scripts); }
+      } catch (error) { step('no error', false, error?.message); }
+      if (open) shut(); step('shuts', !open && !document.querySelector?.('#look-editor'));
+      return { ok: steps.length === 4 && steps.every(s => s.ok), steps, ms: Math.round(now() - began) };
+    },
   };
 }

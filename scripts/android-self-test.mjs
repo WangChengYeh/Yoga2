@@ -159,6 +159,8 @@ else {
 // Whether the graphics memory comes back: the hall and the town first, then every level twice (docs/BUILD-TEST.md 「記憶體有沒有放掉」).
 { const r = await js(`return window.__yoga2Memory ? await window.__yoga2Memory.check() : null`);
   record('the graphics memory comes back: hall, town, every level twice', r ? r.ok : false, r ? JSON.stringify({ failed: r.steps.filter(s => !s.ok), table: r.table }) : 'no check'); }
+{ const r = await js(`return window.__yoga2LookEditor ? await window.__yoga2LookEditor() : null`);
+  record('the look editor opens in this app, its coach comes out as a GLB, and it shuts (#3124)', r ? r.ok : false, r ? JSON.stringify(r) : 'no editor'); }
 // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
 { const c = await js(`return window.__yoga2Custom ? window.__yoga2Custom() : null`);
   record('no player-made outfits, pets or buildings in the app (#1650)', c ? c.ok && c.app === 'android' : false, c ? JSON.stringify(c) : 'no report'); }

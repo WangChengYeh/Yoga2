@@ -11,6 +11,7 @@ import { withPicture } from '../src/coach/model/glb-picture.js';
 import { EDITED, MINE, callCoach, coachUnder, isEdited } from '../src/coach/model/coaches.js';
 import { learn, tr } from '../src/devices/language/index.js';
 import { ADDONS } from '../scripts/vendor-web.mjs';
+import { EDITOR_FILES } from '../scripts/editor-files.mjs';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), layout = read('tools/glb-editor/layout.html'), script = read('tools/glb-editor/editor.js');
 
 const make = ({ name = null, fails = null, edited = true, hidden = '', looks = {} } = {}) => {
@@ -54,9 +55,23 @@ test('issue 3124: the editor is the one in tools/glb-editor, runs from the site 
   assert.doesNotMatch(script, /^import [^\n]*gltf-validator/m, 'asked for only when a script of one’s own exports'); assert.match(script, /window\.glbEditor=\{/);
   for (const id of ['result', 'combine', 'export', 'pick', 'region', 'finish', 'photoOpen', 'project', 'uniform', 'smooth']) assert.ok(layout.includes(`id="${id}"`), id);
 });
-test('issue 3124: only the web page has it: no address and no choice in the apps', () => {
-  assert.match(read('index.html').slice(0, 1500), /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.doesNotMatch(read('src/index.html'), /look-editor-url/); assert.doesNotMatch(read('scripts/build.mjs'), /glb-editor/);
-  assert.match(read('src/app.js'), /createLookEditor\(\{ url: custom \? /); assert.equal(createLookEditor().there, false);
+test('issue 3124: each app’s self-test opens the editor in its own web view: the coach comes out as a GLB, 執行腳本 only where it may be, nothing is put on', async () => {
+  const run = async ({ size = 2e5, has = () => false, scripts = false, editor = {} } = {}) => { const did = [], glb = new Uint8Array(size); glb.set([...'glTF'].map(c => c.charCodeAt(0)));
+    const e = createLookEditor({ url: './e/', scripts, document: { baseURI: 'http://x/' }, glb: async () => new ArrayBuffer(5), name: () => null, change: { use: async () => did.push('use') }, looks: { save: async () => did.push('save'), load: async () => null }, page: () => ({ box: { remove: () => did.push('gone') }, has, controls() {}, ready: Promise.resolve({ open: async () => {}, select() {}, notice() {}, glb: async () => glb.buffer, ...editor }) }) });
+    const r = await e.selfTest(); assert.equal(e.isOpen, false); assert.deepEqual(did, ['gone']); return r; };
+  const good = await run(); assert.equal(good.ok, true, JSON.stringify(good)); assert.equal((await run({ scripts: true, has: () => true })).ok, true);
+  assert.equal((await run({ size: 50 })).ok, false, 'an empty model'); assert.equal((await run({ has: () => true })).ok, false, 'a script tool in an app'); assert.equal((await run({ editor: { glb: async () => { throw Error('no'); } } })).ok, false);
+  assert.equal((await createLookEditor({ document: {} }).selfTest()).ok, false, 'no editor');
+  for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift', 'windows/Yoga2/SelfTest.cs', 'scripts/android-self-test.mjs']) assert.match(read(f), /await window\.__yoga2LookEditor\(\)/, f);
+});
+
+test('issue 3124: the web page and the apps have it, each with the editor\'s files and their address; 執行腳本 only the web page', () => {
+  const build = read('scripts/build.mjs'), frame = read('src/devices/display/editor-frame.js');
+  assert.match(read('index.html').slice(0, 1500), /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.match(build, /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.match(build, /for \(const file of EDITOR_FILES\) await cp\(/);
+  for (const f of EDITOR_FILES) { assert.ok(existsSync(new URL(`../tools/glb-editor/${f}`, import.meta.url)), f); if (f.endsWith('.js')) for (const [, from] of read(`tools/glb-editor/${f}`).matchAll(/^import [^'"]*['"]\.\/([^'"]+)['"]/gm)) assert.ok(EDITOR_FILES.includes(from), `${f} asks for ${from}: the apps have to carry it`); }
+  assert.match(read('src/app.js'), /createLookEditor\(\{ url: document\.documentElement\.dataset\.lookEditorUrl \|\| '', scripts: custom /); assert.match(frame, /if \(!scripts\) for \(const id of \['runScript', 'scriptFiles'\]\) el\(doc, id\)\.remove\(\)/); assert.equal(createLookEditor().there, false);
+  for (const scripts of [true, false]) { let given; createLookEditor({ url: './e/', scripts, document: { baseURI: 'http://x/' }, glb: async () => new ArrayBuffer(1), page: p => { given = p; return { box: { remove() {} }, ready: new Promise(() => {}), controls() {} }; } }).open(); assert.equal(given.scripts, scripts); }
+  const java = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java'); assert.match(java, /!request\.isForMainFrame\(\) && "about"\.equals\(url\.getScheme\(\)\)\) return false/, 'the frame the page writes opens in Android');
   const texts = edit => { const w = createWardrobe({ edit }); w.enter(); return w.view.options.map(o => o.text); };
   assert.ok(!texts(null).includes('造型編輯')); assert.deepEqual(texts({ there: true, kept: 'Luna', read: async () => null }).slice(-2), ['造型編輯', '改好的造型']);
 });

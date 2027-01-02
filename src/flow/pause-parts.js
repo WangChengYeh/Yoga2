@@ -1,4 +1,4 @@
-import { HER_LINE } from './her-line.js?v=0.21.41';
+import { HER_LINE } from './her-line.js?v=0.21.42';
 // What the pause stops (#1785: moved out of app.js so a test can run it with fake parts, not read its text).
 // 「暫停只是教練暫停」(2026-12-19): the pause stops the coach (her lesson, her show and its music, her voice), nothing
 // else; the picture, the kittens and the camera go on. Her voice is left out of 'hearing' (devices/mic/rules.js, rule 3):

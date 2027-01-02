@@ -70,7 +70,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,14 +80,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run test:look-editor
+      - run: npm run test:look-editor -- --app=ios   # the page the four apps carry
+        if: ${{ !cancelled() }}
       - name: Keep its pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: look-editor
           path: |
-            test-results/look-editor/*.jpg
-            test-results/look-editor/result.json
+            test-results/look-editor*/*.jpg
+            test-results/look-editor*/result.json
           if-no-files-found: ignore
   whole-app:
     if: github.event_name != 'pull_request'

@@ -3,6 +3,7 @@
 // is used on the coach who is there: what it says and what is drawn are looked at.
 //   node scripts/check-look-editor.mjs                 (CHROMIUM_BIN to pick Chrome, YOGA2_SOFTWARE=1 to draw without the graphics card)
 //   node scripts/check-look-editor.mjs --only=photo    only the checks with that in their name
+//   node scripts/check-look-editor.mjs --app=ios       the page the apps carry (npm run build first), as that app opens it: ios, android, mac, windows
 // Without a sound. Writes test-results/look-editor/: a picture after each check, result.json. Exits 1 when a check fails.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -15,7 +16,7 @@ import { closeWithTool } from './close-with-tool.mjs';
 import { drawWith, findChrome, freePort } from './chrome.mjs';
 import { SILENT_PAGE } from './silent-page.mjs';
 
-const root = resolve('.'), out = resolve('test-results/look-editor'), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), PORTRAIT = [390, 844];
+const app = process.argv.find(a => a.startsWith('--app='))?.slice(6) || '', root = resolve(app ? 'dist' : '.'), out = resolve(`test-results/look-editor${app && '-' + app}`), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), PORTRAIT = [390, 844];
 await rm(out, { recursive: true, force: true }); const files = join(out, 'files'), saved = join(out, 'saved'); await mkdir(files, { recursive: true }); await mkdir(saved);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg' };
 const server = createServer(async (ask, answer) => {
@@ -48,7 +49,7 @@ function movingPlane() {
 }
 const glbJson = data => { assert.equal(data.readUInt32LE(0), 0x46546c67, 'not a GLB'); assert.equal(data.readUInt32LE(8), data.length, 'the GLB’s length'); return JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12))); };
 const file = name => join(files, name), put = (name, data) => writeFile(file(name), data);
-await put('photo.png', png(128, (x, y) => [30 + 200 * x, 60 + 150 * y, 210])); await put('moving.glb', movingPlane()); await put('notes.txt', 'not a model');
+await put('photo.png', png(128, (x, y) => [30 + 200 * x, 60 + 150 * y, 210])); await put('flower.png', png(256, (x, y) => { const a = Math.atan2(y - 0.5, x - 0.5), r = Math.hypot(x - 0.5, y - 0.5); return r < 0.08 ? [250, 210, 60] : r < 0.22 + 0.13 * Math.cos(5 * a) ? [225, 60, 90] : [40, 110 + 60 * y, 90]; })); await put('moving.glb', movingPlane()); await put('notes.txt', 'not a model');
 // What a script of somebody else's could reach. It says so by failing.
 await put('good.glb-task.js', `export default async function run({selectUV,loadPhoto,project,apply}){
   const open=[];try{localStorage.length;open.push('storage')}catch{} try{parent.document.title;open.push('the page')}catch{} try{await fetch('${site}version.json');open.push('the network')}catch{}
@@ -240,15 +241,27 @@ const CHECKS = [
   }],
   ['paint: 貼照片, moved, turned and made larger, 填補, 復原 and 重做', async () => {
     await mark(); await give('photoFile', 'notes.txt'); assert.ok(await ed("return await until(()=>toast().includes('照片無法讀取'))"), 'a text file was taken for a photo'); await give('photoFile', 'photo.png'); assert.ok(await ed("return await until(()=>!g('photoBox').hidden)"), 'the photo did not come');
-    const plain = await look(); await ed("g('project').click();await until(()=>!g('projectControls').hidden)"); let last = await look(); changed(plain, last, '貼到選的範圍', 0.0005); await shot('photo'); for (const [id, value] of [['pScale', 220], ['pAngle', 90], ['pX', 60], ['pY', -60]]) { await ed(`set('${id}',${value})`); const next = await look(); changed(last, next, id, 0.0001); last = next; }
-    await ed("g('apply').click()"); assert.ok(await ed("return await until(()=>toast().includes('填好了'))")); assert.equal(await ed('return w.glbEditor.edited'), true); await ed("g('clearR').click()"); const done = await look(); await ed("g('undo').click()"); changed(done, await look(), '復原', 0.0005); await ed("g('redo').click()"); same(await look(), done, '重做');
+    const plain = await look(); await ed("g('project').click();await until(()=>!g('projectControls').hidden);set('pMatch',0);set('pFeather',0) /* as a sticker: what each slider moves is seen */"); let last = await look(); changed(plain, last, '貼到選的範圍', 0.0005); await shot('photo'); for (const [id, value] of [['pScale', 220], ['pAngle', 90], ['pX', 60], ['pY', -60]]) { await ed(`set('${id}',${value})`); const next = await look(); changed(last, next, id, 0.0001); last = next; }
+    await ed("g('apply').click();g('pMatch').value=60"); assert.ok(await ed("return await until(()=>toast().includes('填好了'))")); assert.equal(await ed('return w.glbEditor.edited'), true); await ed("g('clearR').click()"); const done = await look(); await ed("g('undo').click()"); changed(done, await look(), '復原', 0.0005); await ed("g('redo').click()"); same(await look(), done, '重做');
+  }],
+  ['paint: 貼照片 grows into the coach: no hard edge, upright and whole on faces chosen one by one too, 融入周圍顏色 and 邊緣羽化 as they are set', async () => {
+    // The largest step from one pixel to the next across the part: a sticker has it at its edge.
+    const line = (y, x0 = 0.44, x1 = 0.56) => ed(`await tick();const v=g('view'),c=document.createElement('canvas'),n=Math.round(v.width*${x1 - x0});c.width=n;c.height=1;const x=c.getContext('2d');x.drawImage(v,Math.round(v.width*${x0}),Math.round(v.height*${y}),n,1,0,0,n,1);return [...x.getImageData(0,0,n,1).data]`);
+    const edges = px => { const all = [], n = px.length / 4; for (let i = 1; i < n; i++) if (i < n * 0.34 || i > n * 0.66) all.push(Math.max(...[0, 1, 2].map(k => Math.abs(px[4 * i + k] - px[4 * i + k - 4])))); return Math.max(...all); }; // the photo's own pattern lies between
+    const was = await ed('return w.glbEditor.edited'); await mark(); const bare = await line(0.385); await ed("g('outlineToggle').checked&&g('outlineToggle').click()"); await give('photoFile', 'flower.png'); await ed("await until(()=>!g('photoBox').hidden);await sleep(300);for(const [i,v] of [['pScale',100],['pAngle',0],['pX',0],['pY',0]])g(i).value=v;g('project').click();await until(()=>!g('projectControls').hidden)");
+    const set = await ed("return [+g('pFeather').value,+g('pMatch').value]"); assert.ok(set[0] >= 6, `the edge is not faded: ${set}`); assert.equal(set[1], 60); const shown = await line(0.385), soft = edges(shown); assert.ok(Math.max(...shown.map((v, i) => Math.abs(v - bare[i]))) > 60, 'the photo is blended away'); await shot('blend-rect');
+    await ed("set('pMatch',0)"); const faded = await look(); await ed("set('pFeather',0)"); const hard = edges(await line(0.385)); await shot('blend-rect-off'); changed(faded, await look(), '邊緣羽化', 0.0002);
+    assert.ok(soft < hard * 0.5, `the edge: ${hard} without, ${soft} with`); await ed("set('pMatch',100)"); const led = edges(await line(0.385)); await shot('blend-rect-match'); assert.ok(led < hard * 0.7, `融入周圍顏色 alone: ${hard} → ${led}`); await ed("g('cancelFix').click();g('clearR').click()");
+    await ed("g('grow').click()"); await give('photoFile', 'photo.png'); for (const [x, y] of [[0.47, 0.37], [0.49, 0.37], [0.51, 0.37], [0.53, 0.37], [0.47, 0.39], [0.49, 0.39], [0.51, 0.39], [0.53, 0.39], [0.48, 0.38], [0.5, 0.38], [0.52, 0.38]]) await click(x, y);
+    await ed("g('project').click();await until(()=>!g('projectControls').hidden);set('pMatch',0);set('pFeather',0)"); await shot('blend-grown-off'); const row = await line(0.38, 0.475, 0.525), red = i => row[4 * Math.floor(i * (row.length / 4 - 1))]; assert.ok(red(0.9) > red(0.1) + 20, `the photo is turned on the faces: red ${red(0.1)} → ${red(0.9)}`);
+    await ed("set('pMatch',60);set('pFeather',12)"); await shot('blend-grown'); await ed("g('cancelFix').click();g('clearR').click();g('rect').click();g('outlineToggle').checked||g('outlineToggle').click()"); assert.equal(await ed('return w.glbEditor.edited'), was, '取消 left something');
   }],
   ['paint: another 編輯網格 after painting keeps the paint', async () => {
     await ed("g('clearR').click()"); const painted = await look(); await tab('edit'); const was = await ed("return g('paintTarget').selectedOptions[0].text"); await ed("g('paintTarget').value='1';g('paintTarget').dispatchEvent(new Event('change'))"); assert.ok(await ed(`return await until(()=>g('paintTarget').selectedOptions[0]?.text!==${JSON.stringify(was)}&&!g('paintTarget').disabled,60000)`), 'still the first'); await ed('await sleep(500)'); assert.equal(await ed('return w.glbEditor.edited'), true);
     await ed("g('home').click();await sleep(250)"); same(await look(), painted, 'the paint', 0.01);
   }],
   ['files: 匯出 GLB holds the whole coach, with another picture on her', async () => {
-    const made = glbJson(await savedBy("g('export').click()", '.glb')), first = glbJson(await readFile(join(root, 'public/models/luna-v2.glb'))); for (const part of ['meshes', 'materials', 'nodes', 'skins']) assert.equal(made[part]?.length, first[part]?.length, part);
+    const made = glbJson(await savedBy("g('export').click()", '.glb')), first = glbJson(await readFile(resolve('public/models/luna-v2.glb'))); for (const part of ['meshes', 'materials', 'nodes', 'skins']) assert.equal(made[part]?.length, first[part]?.length, part);
   }],
   ['files: 匯出 PNG, with and without the background', async () => {
     const corner = async () => page(`const b=Uint8Array.from(atob(${JSON.stringify((await savedBy("g('png').click()", '.png')).toString('base64'))}),c=>c.charCodeAt(0)),i=await createImageBitmap(new Blob([b])),c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);return [i.width>200,x.getImageData(2,2,1,1).data[3]]`);
@@ -257,10 +270,12 @@ const CHECKS = [
   ['files: 操作說明 opens and shuts', async () => {
     await tab('files'); assert.equal(await ed("g('help').click();return g('guide').open&&g('guide').innerText.length>200"), true); assert.equal(await ed("g('done').click();return g('guide').open"), false);
   }],
-  ['files: 執行腳本 paints, and reaches neither what the page keeps, nor the page, nor the network; what is wrong with one is said', async () => {
+  ...(app ? [['files: a store’s app has no 執行腳本, and everything else of the menu', async () => {
+    await tab('files'); assert.deepEqual(await ed("return ['runScript','scriptFiles','choose','photoFile','png','help'].map(i=>Boolean(g(i)))"), [false, false, true, true, true, true]); assert.equal(await page('return window.__yoga2Custom().ok'), true, 'something made for one player is in the app');
+  }]] : [['files: 執行腳本 paints, and reaches neither what the page keeps, nor the page, nor the network; what is wrong with one is said', async () => {
     await page("localStorage.setItem('yoga2.check','x')"); dialogs.length = 0; await give('scriptFiles', 'good.glb-task.js', 'photo.png'); assert.match(await ed("return await until(()=>/腳本(執行完成|失敗)/.test(toast())&&toast(),60000)") || 'nothing was said', /腳本執行完成/); assert.match(dialogs.join(), /你信任的腳本/);
     await give('scriptFiles', 'bad.glb-task.js'); assert.ok(await ed("return await until(()=>toast().includes('材質 99'))"), 'a wrong material'); await give('scriptFiles', 'broken.glb-task.js'); assert.ok(await ed("return await until(()=>/腳本失敗.*SyntaxError/.test(toast()))"), 'a broken file'); await give('scriptFiles', 'photo.png'); assert.ok(await ed("return await until(()=>toast().includes('請同時選擇一支'))"), 'no script'); assert.equal(await ed("return d.querySelectorAll('iframe').length"), 0, 'its frame is left');
-  }],
+  }]]),
   ['files: 開啟模型 refuses what is no GLB, asks before an edit goes, and opens another one', async () => {
     await give('choose', 'notes.txt'); assert.ok(await ed("return await until(()=>toast().includes('.glb'))")); dialogs.length = 0; await give('choose', 'moving.glb'); assert.ok(await ed("return await until(()=>g('list').children.length===1)"), 'not opened'); assert.match(dialogs.join(), /放棄修改/);
   }],
@@ -294,7 +309,7 @@ const CHECKS = [
     await area(...box(0.46, 0.31, 0.54, 0.35)); await ed("g('smooth').click();await until(()=>!g('inspect').hidden)"); await done('抹勻顏色'); await clean(); const smooth = await look(); changed(pasted, smooth, '抹勻顏色', 0.0001); await shot('full-5-smooth');
     await tab('parts'); const part = await ed("const rows=[...g('list').children],i=Math.max(1,rows.findIndex(r=>/hair|頭髮/i.test(r.innerText)));rows[i].querySelector('button').click();set('dY','0.05','change');return [i,rows[i].innerText.trim(),g('dY').value]"); await clean(); const moved = await look(); changed(smooth, moved, '移動', 0.0003); await shot('full-6-moved'); console.log(`      moved: ${part[1]}`);
     let undone = 0; while (!await ed("return g('undo').disabled")) { await ed("g('undo').click();await tick()"); undone++; } await clean(); same(await look(), first, `all ${undone} steps undone`); for (let i = 0; i < undone; i++) await ed("g('redo').click();await tick()"); await clean(); same(await look(), moved, 'all done again');
-    const data = await savedBy("g('export').click()", '.glb'), made = glbJson(data), original = glbJson(await readFile(join(root, 'public/models/luna-v2.glb'))); await writeFile(file('edited.glb'), data); for (const k of ['meshes', 'nodes', 'skins', 'materials']) assert.equal(made[k].length, original[k].length, k); console.log(`      undone and done again: ${undone} steps; saved: ${(data.length / 1e6).toFixed(2)} MB`);
+    const data = await savedBy("g('export').click()", '.glb'), made = glbJson(data), original = glbJson(await readFile(resolve('public/models/luna-v2.glb'))); await writeFile(file('edited.glb'), data); for (const k of ['meshes', 'nodes', 'skins', 'materials']) assert.equal(made[k].length, original[k].length, k); console.log(`      undone and done again: ${undone} steps; saved: ${(data.length / 1e6).toFixed(2)} MB`);
     dialogs.length = 0; await ed("g('file').textContent=''"); await give('choose', 'edited.glb'); assert.ok(await ed("return await until(()=>g('file').textContent==='edited.glb',60000)"), `the saved one does not open: ${await ed('return toast()')}`); await ed('await sleep(1500)'); await clean(); const again = await look(); same(again, moved, 'opened again', 0.01); changed(first, again, 'the edit is in the file'); await shot('full-7-opened-again');
     await area(...box(0.47, 0.42, 0.53, 0.45)); await ed("g('uniform').click();await until(()=>!g('inspect').hidden);set('anyColor','#2f6fde')"); await done('edited on'); await clean(); changed(again, await look(), 'edited on', 0.0005); await shot('full-8-edited-on');
     await ed("g('app-wear').click()"); assert.ok(await page("return await until(()=>!document.querySelector('#look-editor'),90000)"), 'not put on'); assert.ok(await note('穿上改好的造型了')); await page('await sleep(2000)'); await shot('full-9-worn');
@@ -309,7 +324,7 @@ const CHECKS = [
 
 const results = []; let inEditor = false;
 try {
-  await send('Page.enable'); await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: saved });
+  await send('Page.enable'); await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT_PAGE + (app ? `;if(window===top)window.__yoga2App=${JSON.stringify(app)};` : '') }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: saved });
   await size(...PORTRAIT); await send('Page.navigate', { url: site }); await sleep(1500); await load(); await openEditor(); inEditor = true; await shot('opened');
   for (const [name, check] of CHECKS) {
     if (only && !name.includes(only)) continue; const begin = Date.now(), before = thrown.length; let error = null;
