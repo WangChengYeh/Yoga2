@@ -1,7 +1,7 @@
 // 顯示／造型編輯的選單 (docs/MODULES.md; the person, 2027-01-02, issue 3124: 「造型編輯 下方有幾個可以選的可以看到網格的，都不見了」「都不該被藏起來，變成menu」
 // 「包含右邊的選擇」): all the GLB Editor can do is in the app too. 「更多工具」 opens a menu in the sheet under the picture, where the tools for a part are; what is in
 // it are the editor's own buttons and panels (tools/glb-editor/layout.html), moved there with what they do, no second ones.
-import { all, el, one } from './dom.js?v=0.21.33';
+import { all, el, one } from './dom.js?v=0.21.34';
 
 /** The pages of the menu, and what lies on each: the editor's own pieces, by selector; a piece with a word is asked after its own word. */
 export const MENU = Object.freeze([

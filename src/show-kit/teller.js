@@ -1,7 +1,7 @@
 // How a told story's lines are written on the screen, together with her voice (show-kit/play.js uses it).
 // Lines are written out slowly and stay a while (gkmike, pull request 742: 「台詞消失太快，要慢慢吐字停留一陣子再消失」).
 // In English a line is written in English from its first letter (half a Chinese sentence has no English), three letters in the time of one character.
-import { english, isChinese, tr } from '../devices/language/index.js?v=0.21.33';
+import { english, isChinese, tr } from '../devices/language/index.js?v=0.21.34';
 const lettersOf = text => (english() && !isChinese(text.join('')) ? 3 : 1);
 export const linesOf = lines => lines.map(({ text: words, who, silent }) => { const text = [...tr(words)], many = lettersOf(text), n = text.length / many, type = Math.max(.07, Math.min(.11, .118 - n * .0016)) / many; return { text, many, who: who || 'narrator', silent, type, lasts: text.length * type + Math.max(1.7, Math.min(2.6, 1.35 + n * .042)) }; });
 // The voice and the words go together (issue 778, 「語音與文字對不起來」): each line is said when its turn comes, is written as she
