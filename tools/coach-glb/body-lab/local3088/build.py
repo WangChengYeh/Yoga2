@@ -30,16 +30,18 @@ def build(src,dst):
         # Move every duplicate on the UV seam by the same amount.
         pos[np.all(start==start[i],axis=1)] += np.array([dx,dy,dz])*.001
     # Inside arch, front to back
-    for i,dy in [(4539,4.9),(4545,4.3),(4541,-1.5),(11505,-1.9),(4546,-.5),(11509,-.7),(6452,2.5),(13378,2.5)]:
+    for i,dy in [(4539,4.3),(4545,3.8),(4541,-1.5),(11505,-1.9),(4546,-.5),(11509,-.7),(6452,2.5),(13378,2.5)]:
         move(i,dy=dy)
-    for i,dx in [(6531,1.7),(13461,-1.7),(6533,-.3),(13463,.3),(6535,-2.4),(13465,2.4)]:
+    for i,dx in [(6531,1.8),(13461,-1.8),(6533,.8),(13463,-.8)]:
         move(i,dx=dx)
     # Side profile at the front of the shorts
-    for i,dz in [(4477,-2.1),(4488,-1.95),(9979,-2.4),(4521,-1.4),(11491,-1.4),(4480,2.8),(11456,2.8),(4496,5.6),(11468,5.6),(4498,2),(11470,2)]:
+    for i,dz in [(4480,2.38),(11456,2.38),(18573,.82),(1155,.82),(4496,3.92),(11468,3.92),(4498,2.5),(11470,2.5)]:
         move(i,dz=dz)
+    for i in [4480,11456]:
+        move(i,dy=-3.6)
     # Front inner hem
     x,y,z=start.astype(float).T*1000
-    w=np.exp(-.5*(((abs(x-1)-14)/38)**2+((y-685)/25)**2))
+    w=np.exp(-.5*(((abs(x-1)-14)/38)**2+((y-685)/21)**2))
     idx=(w>.02)
     pos[idx,1]+=.006*w[idx]
     print('Body positions',np.count_nonzero(np.any(pos!=start,axis=1)), 'overlay normals',mask.sum())

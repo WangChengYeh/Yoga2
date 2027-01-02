@@ -14,7 +14,7 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
   const rows = mesh.geometry.userData.lunaC8;
   const base = rows && p.array.slice(), normals = rows && n.array.slice();
   // Compare against the same upper body in both the standing and bent poses.
-  const local3088 = print(p) === "73dae97f";
+  const local3088 = print(p) === "1ca10838";
   const sport = local3088 || print(p) === "a9a4c40f";
   mesh.geometry.userData.sport01 = sport;
   const offsets = (key) => new Map(sport ? SPORT_BIND[key].map(([i,...v]) => [i,v]) : []);
@@ -133,7 +133,7 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
         for (const [side, i, j] of [[0,11604,11606],[1,4642,4644]]) {
           const f = .001*ease((pose.bends[side]-100)/55);
           p.setXYZ(i,p.getX(i),p.getY(i)+3*f,p.getZ(i)-8*f);
-          p.setXYZ(j,p.getX(j)+(side?6:-6)*f,p.getY(j)+11*f,p.getZ(j)-2*f);
+          p.setXYZ(j,p.getX(j)+(side?6:-6)*f,p.getY(j)+f,p.getZ(j)-2*f);
         }
       }
       if (args[1] === 'y1-fold' && pose.lift>50) {

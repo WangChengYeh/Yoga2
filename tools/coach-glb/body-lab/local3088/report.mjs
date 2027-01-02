@@ -1,5 +1,5 @@
 // Lay out the unretouched WebGL shots from views.cjs at identical scale.
-import { writeFileSync,readFileSync } from 'node:fs';
+import { writeFileSync,readFileSync,rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -23,4 +23,8 @@ for(const [label,key,x,y,s] of details){
  }
 }
 writeFileSync(html,content+'</section>');
-execFileSync(process.env.CHROMIUM_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless','--no-first-run','--disable-gpu','--user-data-dir='+html+'.profile','--window-size=1002,1035','--hide-scrollbars','--screenshot='+resolve(dest),pathToFileURL(html).href],{stdio:'ignore'});
+try { execFileSync(process.env.CHROMIUM_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless','--no-first-run','--disable-gpu','--user-data-dir='+html+'.profile','--window-size=1002,1035','--hide-scrollbars','--screenshot='+resolve(dest),pathToFileURL(html).href],{stdio:'ignore'});
+} finally {
+  rmSync(html,{force:true});
+  rmSync(html+'.profile',{recursive:true,force:true});
+}

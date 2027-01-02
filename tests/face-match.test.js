@@ -10,7 +10,7 @@ const at = path => new URL(`../${path}`, import.meta.url), sha = path => createH
 const record = JSON.parse(readFileSync(at('tools/coach-glb/luna-match.json'), 'utf8')), limits = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).mm, CORNER = JSON.parse(readFileSync(at('tools/coach-glb/match-limits.json'), 'utf8')).corner;
 // The one Luna who is in the app though she does not pass: better than the one before her, with what is wrong written in luna-looked.json, issue 2924 and #2929
 // (ChengYeh, 2026-12-26: 「新的GLB有變好, 就要merge」, and no need to ask for the next one that is better and not broken). The limits stay, her record says that she fails, and the next Luna is measured like any other.
-const BEFORE = '2ad40be112cbed6d0b30d37dd2be11c71a9f236aa3a0b9cff450a0dc5c02c477'; // #3088 GLB_TESTS §4: unchanged head positions, six AI differences recorded.
+const BEFORE = '1652456cfae9125178ff8c576df93ebc3706bbb62d830ec654ab66ff3fcd8d0a'; // #3088 GLB_TESTS §4: unchanged head positions, six AI differences recorded.
 
 const WHOLE = ['top of the head', 'back of the head'], JUDGED = { front: ['cheeks', 'jaw and chin', 'top of the head'], 45: ['cheek to chin', 'under the chin'], side: ['mouth to chin', 'under the chin', ...WHOLE] };
 const over = r => Object.entries(JUDGED).flatMap(([view, names]) => names.filter(n => { const got = r.pictures[view]?.mm?.[n]; return !got || !(got[0] <= limits[n][0] && got[1] <= limits[n][1]); }).map(n => `${view} ${n}`)).concat(r.pictures.front?.corner <= CORNER ? [] : ['front corner of the chin']);
