@@ -1,18 +1,19 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
-import { failedAloud } from './rooms.js?v=0.21.31';
-import { COACHES, coachFile, coachNow, coachUnder, spaced } from '../coach/model/coaches.js?v=0.21.31';
-import { net as theNet } from '../devices/net/index.js?v=0.21.31';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.31';
+import { failedAloud } from './rooms.js?v=0.21.32';
+import { COACHES, coachFile, coachNow, coachUnder, isEdited, spaced } from '../coach/model/coaches.js?v=0.21.32';
+import { net as theNet } from '../devices/net/index.js?v=0.21.32';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.32';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
-export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, here = () => true /* still in this room */, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
+export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, edit = null /* flow/look-editor.js */, current = () => null, changed = () => {}, say = () => {}, here = () => true /* still in this room */, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
   let redraw = null, drawnFor; // the room's people, drawn again when the coach is no longer the one they were drawn for (issue 1126)
   let busy = null, line = '', page = 'coach', gone = false, listening = false, theirs = { who: '', list: [] }, removing = false; // theirs: another string's 造型 (issue 1087) // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const under = () => coachUnder(current()); // in clothes of the person's own: the coach it was made of
+  const inMine = () => Boolean(under()) && !isEdited(current()); // in one of 我的造型 as it was made, not in one edited since
   const tell = text => { if (line !== text) { line = text; changed(); } };
   // The pages on the one panel: who is the coach; which top; which trousers.
   const PAGES = { top: { ask: '想穿哪件衣服？', own: '原本的衣服' }, bottom: { ask: '想穿哪條褲子？', own: '原本的褲子' } };
@@ -22,13 +23,15 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
   const options = () => {
     if (page === 'coach') { const me = now(), stands = beside(me); return [...coaches.map(c => ({ text: c.name, ...(c !== me && !stands.includes(c) && c.picture ? { picture: coachFile(c.picture) } : {}), does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
       ...(mine ? [{ text: '我的造型', side: { sent: '製作中', failed: '沒做成' }[mine.view.state] || '', does: () => turn('mine') }] : []),
+      // 造型編輯: the editor over the page, with the coach who is here; the look edited last can be put on again after another coach.
+      ...(edit?.there ? [{ text: '造型編輯', side: '圈範圍、貼照片', does: () => edit.open() }, ...(edit.kept ? [{ text: '改好的造型', side: edit.kept, does: () => edit.again() }] : [])] : []),
       ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
     // 移除造型 (issue 1146): a tap then takes one off, until 好了.
     if (page === 'mine' && removing) return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, side: '按一下拿掉', does: () => mine.remove(o.id) })), { text: '好了', side: '不再移除', does: () => { removing = false; line = ''; changed(); return true; } }];
-    if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, does: () => mine.again(o.id), ...(o.worn && under() ? { lacks: '穿著' } : { side: o.coach }) })), ...(mine.made?.length ? [{ text: '移除造型', side: '不滿意的拿掉', does: () => { removing = true; tell('按一下要拿掉的造型；只從你的清單拿掉。'); return true; } }] : []), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', tap: true, ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() },
+    if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, does: () => mine.again(o.id), ...(o.worn && inMine() ? { lacks: '穿著' } : { side: o.coach }) })), ...(mine.made?.length ? [{ text: '移除造型', side: '不滿意的拿掉', does: () => { removing = true; tell('按一下要拿掉的造型；只從你的清單拿掉。'); return true; } }] : []), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', tap: true, ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() },
       { text: '看別人的造型', side: '輸入字串', does: () => { listening = true; tell('請按麥克風說，或打朋友給你的字串（16 個英文字母和數字，或一個名字）'); return true; } }, { text: '回上一頁', does: () => turn('coach') }];
     // Another string's (issue 1087: 「輸入別人的 string 就可以拿他的東西」): a tap puts it on, and it joins 我的造型.
-    if (page === 'theirs') { const on = mine.made.find(o => o.worn && under()); return [...theirs.list.map((o, i) => ({ text: `造型 ${i + 1}`, picture: mine.picture?.(o.id), does: () => mine.again(o.id, o.coachId), ...(on?.id === o.id ? { lacks: '穿著' } : { side: o.coach }) })), { text: '回上一頁', does: () => turn('mine') }]; }
+    if (page === 'theirs') { const on = mine.made.find(o => o.worn && inMine()); return [...theirs.list.map((o, i) => ({ text: `造型 ${i + 1}`, picture: mine.picture?.(o.id), does: () => mine.again(o.id, o.coachId), ...(on?.id === o.id ? { lacks: '穿著' } : { side: o.coach }) })), { text: '回上一頁', does: () => turn('mine') }]; }
     const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];
   };
   async function garment(g) {
@@ -74,12 +77,12 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
       void mine.browse(said).then(got => { if (!got.ok) { tell(got.why); if (here()) say(failedAloud(got.why)); return; } theirs = { who: String(said).trim(), list: got.list.slice(-40) /* as many as one's own list holds (my-outfit.js) */ }; if (here()) turn('theirs'); /* else she said 「按一下就穿上。」 in the town */ });
       return '好，我去主機找。';
     },
-    enter() { line = ''; page = 'coach'; listening = false; removing = false; mine?.watch(false); say('想讓誰當教練？點一下就換。'); },
+    enter() { line = ''; page = 'coach'; listening = false; removing = false; mine?.watch(false); void edit?.read?.().then(() => changed()); say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
       if (redraw && current() !== drawnFor) { drawnFor = current(); const again = redraw; redraw = null; void again(); }
       const me = now();
-      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? (removing ? '要拿掉哪一套？' : '存參考圖 → 請 AI 換衣服 → 上傳') : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' || page === 'theirs' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
+      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? (removing ? '要拿掉哪一套？' : '存參考圖 → 請 AI 換衣服 → 上傳') : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・${isEdited(current()) ? '造型編輯' : '我的造型'}` : '你的 GLB')}`, warning: page === 'mine' || page === 'theirs' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }

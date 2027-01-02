@@ -499,3 +499,8 @@ html[data-mv="title"] .level-fade:not(.dark){transition:none;animation:mv-in 1.1
 html[data-mv="title"] body.practice-fullscreen .studio .level-panel[data-phase="show"]:not([hidden],:has(button)){top:19dvh;bottom:auto;width:max-content;max-width:88vw;display:block;pointer-events:none;animation:mv-name 2.6s ease both}@keyframes mv-name{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
 html[data-mv="title"] body.practice-fullscreen .studio .level-panel[data-phase="show"] strong{font-size:clamp(2.25rem,min(12vw,14dvh),6rem);font-weight:900;line-height:1.2;letter-spacing:.06em;color:#fff;text-shadow:0 0 22px #ff3ba7,0 0 6px #ff3ba7,0 2px 4px #0d0824}
 @media(prefers-reduced-motion:reduce){html[data-mv="title"] body.practice-fullscreen .studio .level-panel[data-phase="show"]{animation:none!important}}
+/* 造型編輯 (flow/look-editor.js): the editor over the whole page, its own colors; the phone's notch and home bar stay free of it. */
+#look-editor{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#161c23;color:#eef4f7;overflow:hidden}
+#look-editor[open]{display:grid;place-content:center;justify-items:center;gap:18px}#look-editor.ready[open]{display:block}
+#look-editor>p{margin:0;font-size:1.0625rem}#look-editor>button{min-height:44px;padding:0 24px;border:1px solid #4a5965;border-radius:12px;background:none;color:inherit;font-size:1rem}
+#look-editor iframe{display:block;border:0;width:0;height:0;position:absolute}#look-editor.ready iframe{position:static;width:100%;height:100%}
