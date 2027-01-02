@@ -44,7 +44,7 @@ let dirty=true;
 new ResizeObserver(resize).observe(stage);
 function init(){
  if(renderer)return;
- try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{throw Error('無法啟用 WebGL 2。請用支援硬體加速的 Chrome 或 Safari 開啟。')}
+ try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,stencil:true,preserveDrawingBuffer:true})}catch{throw Error('無法啟用 WebGL 2。請用支援硬體加速的 Chrome 或 Safari 開啟。')}
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));setupEditor();controls=new OrbitControls(cam,canvas);
  controls.enableDamping=false;controls.autoRotateSpeed=1.25;controls.zoomToCursor=false;
  controls.addEventListener('change',()=>{dirty=true;$$('[data-v]').forEach(b=>b.classList.remove('on'))});
@@ -114,7 +114,9 @@ function syncWireOverlay(){
   let overlay=wireOverlays.get(o);
   if(!overlay){
    const mat=new T.MeshBasicMaterial({color:0x42f5b9,wireframe:true,transparent:true,opacity,
-    depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide});
+    depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide,
+    // Each pixel once: where the mesh is dense (a face on a phone) many lines meet in one pixel, and together they would hide the surface.
+    stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});
    if(o.isSkinnedMesh){
     overlay=new T.SkinnedMesh(o.geometry,mat);overlay.bindMode=o.bindMode;overlay.bind(o.skeleton,o.bindMatrix);
    }else if(o.isInstancedMesh){

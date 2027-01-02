@@ -79,7 +79,7 @@ test('issue 3124: every word of the editor seen in the app has its English', asy
   // What editor.js says on its own, without files, scripts, parts moved or the view's settings.
   const painting = script.slice(script.indexOf('let regionMode='), script.indexOf('// A script selects UVs')).replaceAll("'目前已有填色。請先另存 GLB，再開啟副本編輯其他材質。'", '').replaceAll("'填補完成，按右上角「另存 GLB」儲存副本。'", '');
   for (const [, s] of painting.matchAll(/(?:notice|Error)\('([^']*[\u3400-\u9fff][^']*)'\)/g)) if (HAN.test(tr(s)) && !['實例群組暫不支援表面選區', '請先隱藏部分物件，再進行選區檢查', '每次請只圈選一種布料。', '缺少照片'].includes(s)) none.push(s);
-  for (const s of ['676 個面 · 1 個物件', '可填補 92,940 個像素請圈選模型表面', '填補預覽 · 外圍取樣 1,204 點', '已新增 3,000 個貼圖像素', 'Luna・造型編輯', '現在：Luna・造型編輯', '顯示 20 / 21 個物件', '材質 Head · 87,081 個三角形', '隱藏 Head · 1', '顯示 Head · 1', '已刪除 Head · 1，可按復原', '已復原 · Head · 1', '腳本失敗：腳本必須匯出 default async function', '開啟模型', ...MENU.map(m => m.text), ...read('src/devices/display/editor-menu.js').match(/'[^'\n]*[\u3400-\u9fff][^'\n]*'/g).map(q => q.slice(1, -1))]) if (HAN.test(tr(s))) none.push(`${s} → ${tr(s)}`);
+  for (const s of ['676 個面 · 1 個物件', '可填補 92,940 個像素請圈選模型表面', '可填補 60,191 個像素', '填補預覽 · 外圍取樣 1,204 點', '已新增 3,000 個貼圖像素', 'Luna・造型編輯', '現在：Luna・造型編輯', '顯示 20 / 21 個物件', '材質 Head · 87,081 個三角形', '隱藏 Head · 1', '顯示 Head · 1', '已刪除 Head · 1，可按復原', '已復原 · Head · 1', '腳本失敗：腳本必須匯出 default async function', '開啟模型', ...MENU.map(m => m.text), ...read('src/devices/display/editor-menu.js').match(/'[^'\n]*[\u3400-\u9fff][^'\n]*'/g).map(q => q.slice(1, -1))]) if (HAN.test(tr(s))) none.push(`${s} → ${tr(s)}`);
   assert.deepEqual(none, []);
 });
 
@@ -90,10 +90,10 @@ test('issue 3124: no tool of the editor is left out in the app: each is in the m
   for (const rule of gone.slice(1)) assert.match(rule, /svg|\.spacer|\.review|#app-still/, rule); // while a change is looked at, a picture in a button
   // Every control: inside a piece the menu takes, or not in anything hidden.
   const held = MENU.flatMap(m => m.holds), part = (from, to) => layout.slice(layout.indexOf(from), layout.indexOf(to)), ids = html => [...html.matchAll(/<(?:button|select|input)\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
-  const inside = { '#settings': ids(part('<section id="settings"', '</aside>')), '#objects': ids(part('<section id="objects"', '<section id="settings"')), '#tools': ids(part('<div id="tools"', '<div id="toast"')), '#anim': ids(part('<div id="anim"', '<div class="loaded" id="editbar"')), '#targetLabel': ['paintTarget'], 'label:has(#alpha)': ['alpha'], '.open': [] };
+  const inside = { '#settings': ids(part('<section id="settings"', '</aside>')), '#objects': ids(part('<section id="objects"', '<section id="settings"')), '#tools': ids(part('<div id="tools"', '<div id="toast"')), '#anim': ids(part('<div id="anim"', '<div class="loaded" id="editbar"')), '#wireControls': ids(part('<div id="wireControls"', '<div id="tools"')), '#targetLabel': ['paintTarget'], 'label:has(#alpha)': ['alpha'], '.open': [] };
   const there = new Set(held.flatMap(h => inside[h] || [h.slice(1)]));
   for (const id of ids(part('<aside hidden>', '</aside>'))) assert.ok(there.has(id) || ['objtab', 'settab', 'close'].includes(id), `${id} is in the panel, and not in the menu`);
-  for (const id of ['home', 'focus', 'spin', 'wire', 'grid', 'full', 'bones', 'bg', 'light', 'fov', 'save', 'restore', 'reset', 'paintTarget', 'move', 'delete', 'preview', 'play', 'clip', 'scrub', 'q', 'all', 'solo', 'zoom', 'box', 'zero', 'dX', 'dY', 'dZ', 'png', 'alpha', 'runScript', 'help']) assert.ok(there.has(id), id);
+  for (const id of ['home', 'focus', 'spin', 'wire', 'wireOpacity', 'grid', 'full', 'bones', 'bg', 'light', 'fov', 'save', 'restore', 'reset', 'paintTarget', 'move', 'delete', 'preview', 'play', 'clip', 'scrub', 'q', 'all', 'solo', 'zoom', 'box', 'zero', 'dX', 'dY', 'dZ', 'png', 'alpha', 'runScript', 'help']) assert.ok(there.has(id), id);
   for (const view of ['front', 'side', 'back', 'top', 'iso']) assert.ok(layout.includes(`data-v="${view}"`)); assert.doesNotMatch(css, /data-v=/); assert.match(read('src/devices/display/editor-frame.js'), /editorMenu\(doc\)/);
 });
 test('issue 3124: a script run in the app gets a frame with no origin: nothing of the page, and no network', () => {
@@ -117,4 +117,7 @@ test('issue 3124: in an edited look 「原來的造型」 is there, in the room 
   on.top = top; room = false; assert.equal(await press('原來的造型'), false); assert.match(w.view.warning, /沒有地方存/); assert.deepEqual(did, [], 'said first'); room = true; w.enter(); await press('換衣服');
   assert.equal(await press('原來的造型'), true); assert.deepEqual(did, [['luna'], ['top', null]], 'in her own clothes'); assert.deepEqual(texts(), ['條紋上衣', '原本的衣服', '改好的造型', '回上一頁']);
   await press('改好的造型'); assert.deepEqual(did.at(-1), ['again']); assert.ok(texts().includes('原來的造型'));
+});
+test('issue 3124: the wire over the coach is drawn once in a pixel, so a dense face stays visible at a low opacity', () => {
+  const wire = script.slice(script.indexOf('function syncWireOverlay'), script.indexOf("id('wireOpacity').oninput")); assert.match(wire, /stencilWrite:true,stencilRef:1,stencilFunc:T\.NotEqualStencilFunc,stencilZPass:T\.ReplaceStencilOp/); assert.match(script, /WebGLRenderer\(\{[^}]*stencil:true/); // without a stencil buffer the test always passes, and the lines pile up again
 });
