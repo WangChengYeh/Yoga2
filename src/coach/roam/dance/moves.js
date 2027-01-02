@@ -401,8 +401,8 @@ export const MOVES = Object.freeze({
   },
   // 艦長女團舞 (captain): crisp 122 BPM K-pop naval idol choreography — clockwise back-turn with hands-on-hips double backward right-heel kick, sassy hip sway, viral glare whip-turn, dramatic back-facing siren statue hold breaking with low outward arm sweep into wide front stance, razor-sharp cross-torso bass arm slashes, and commanding captain salute reveal.
   captain: {
-    backKick: { steps: [[1, L, .13, 0, { face: 180, dur: .55, out: 12 }], [1.25, R, -.13, 0, { face: 180, both: true, dur: .35, out: 12 }], [2, R, -.11, -.24, { face: 180, air: .4, pitch: 58, dur: .42, out: 8 }], [2.5, R, -.14, -.04, { face: 180, touch: true, dur: .36, out: 12 }], [3, R, -.11, -.25, { face: 180, air: .42, pitch: 60, dur: .42, out: 8 }], [3.45, R, -.18, 0, { face: 180, both: true, dur: .34, out: 14 }], [3.85, L, .22, 0, { face: 360, dur: .46, out: 16 }], [4, R, -.22, 0, { face: 360, both: true, dur: .42, out: 16 }]],
-      face: [[1, { deg: 180 }, .74, 'flow'], [4, { deg: 360 }, .8, 'flow']],
+    backKick: { steps: [[1, L, .13, 0, { face: 110, dur: .55, out: 12 }], [1.5, R, -.13, 0, { face: 180, both: true, dur: .5, out: 12 }], [2.1, R, -.11, -.24, { face: 180, air: .4, pitch: 58, dur: .42, out: 8 }], [2.55, R, -.14, -.04, { face: 180, touch: true, dur: .36, out: 12 }], [3.05, R, -.11, -.25, { face: 180, air: .42, pitch: 60, dur: .42, out: 8 }], [3.48, R, -.18, 0, { face: 180, both: true, dur: .36, out: 14 }], [3.85, L, .22, 0, { face: 360, dur: .62, out: 16 }], [4, R, -.22, 0, { face: 360, both: true, dur: .52, out: 16 }]],
+      face: [[1, { deg: 110 }, .65, 'flow'], [1.5, { deg: 180 }, .52, 'flow'], [4, { deg: 360 }, .8, 'flow']],
       arms: [[1, 'capHip', 'capHip', .34], [2, 'capHip', 'capHip', .3], [3, 'capHip', 'capHip', .3], [4, 'capFrame', 'capHip', .34]],
       hips: [[1, { x: .04, side: 4 }], [2, { x: .08, side: 8, tuck: -4 }], [3, { x: .09, side: 9, tuck: -5 }], [4, { x: .06, side: 5 }]],
       chest: [[1, { fwd: -4 }], [2, { side: -6, fwd: -5 }], [3, { side: -7, fwd: -5 }], [4, { side: -5, fwd: -4 }]],

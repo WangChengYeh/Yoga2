@@ -511,7 +511,7 @@ const SONGS = Object.freeze([
     bpm: 122.00, phase: .082, duration: 82.54,
     keyPoses: [
       ['captain-intro', 4.0], ['back-hips-stance', 9.4], ['back-double-kick', 12.8], ['back-kick-two', 13.3], ['idol-sway', 17.5], ['glare-whip', 20.5],
-      ['pre-salute-freeze', 30.4], ['chorus-glare', 34.5], ['front-cross-slash', 43.0], ['break-double-kick', 54.0], ['siren-back-freeze', 58.1],
+      ['pre-turn-build', 26.8], ['pre-salute-freeze', 30.4], ['chorus-glare', 34.5], ['front-cross-slash', 43.0], ['break-double-kick', 54.0], ['siren-back-freeze', 58.1],
       ['turn-reveal-drop', 61.0], ['final-cross-slash', 68.5], ['ending-salute', 81.2],
     ],
     sections: [
