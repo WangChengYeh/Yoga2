@@ -1,9 +1,9 @@
 // The one button to talk with (devices/mic/tap.js), at the bottom in the middle, everywhere but in a yoga lesson. It stands over whatever card the
 // bottom bar has open just now, and never on it; in the MV the song's words move up for it (style.css).
-import { tr } from '../language/index.js?v=0.21.37';
-import { onPress } from '../touch/index.js?v=0.21.37';
-import { frontOf } from '../display/front.js?v=0.21.37';
-import { el } from '../display/dom.js?v=0.21.37';
+import { tr } from '../language/index.js?v=0.21.38';
+import { onPress } from '../touch/index.js?v=0.21.38';
+import { frontOf } from '../display/front.js?v=0.21.38';
+import { el } from '../display/dom.js?v=0.21.38';
 
 const LABEL = { off: '點一下，開始說話', camera: '看得到你的嘴巴，直接說；也可以點一下，開始說話', hears: '正在聽，請說', on: '一直聽著，再點一下結束', busy: '教練正在想，請等一下' }, SAYS = { camera: '直接說', hears: '請說', on: '一直聽著\n再點一下結束' /* broken here, and nowhere else */ }, CARDS = ['show-choices', 'level-panel', 'level-status' /* 「過關！」: on an upright phone a line of its own, over the panel it is in */, 'stage-hint', 'show-caption'], LOOK_MS = 250, HIGH = .25 /* of the screen: a card higher than this is one of choices. The party's is .31 on a long phone (Pixel 7), a bar with its line .16 */;
 
