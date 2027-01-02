@@ -12,18 +12,18 @@ import { english } from '../devices/language/index.js?v=0.21.38';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
-  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞',
+  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞', captain: '艦長女團舞',
   happy: '輕快流行舞', arms: '揮手臂的舞', spin: '拉丁轉圈舞', strikeout: '三振應援舞', hit: '安打應援舞', homerun: '全壘打舞',
 });
 const DEFAULT_SETS = Object.freeze([
-  { name: '人氣八舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang'] },
-  { name: '全部 14 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
+  { name: '人氣九舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain'] },
+  { name: '全部 15 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
-const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang']);
+const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain']);
 export const STYLE_BACKDROP = Object.freeze({
   diva: 'neon', sweet: 'candy', kpop: 'moonlight', hiphop: 'street', waack: 'disco', latin: 'tropical',
-  club: 'ice', dunhuang: 'dunhuang', happy: 'rooftop', arms: 'funk', spin: 'tropical', strikeout: 'street', hit: 'disco', homerun: 'rooftop',
+  club: 'ice', dunhuang: 'dunhuang', captain: 'captain', happy: 'rooftop', arms: 'funk', spin: 'tropical', strikeout: 'street', hit: 'disco', homerun: 'rooftop',
 });
 export const backdropOf = (song, style) => song?.backdrop || STYLE_BACKDROP[song?.style || style] || 'neon';
 const TITLE = 2.6, OUT = .5; // the MV mode: seconds a song's name stands as it begins; seconds the picture goes dark before the next

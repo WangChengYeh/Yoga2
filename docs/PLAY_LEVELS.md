@@ -51,7 +51,7 @@
 | 12 | 建築公司 | `company` | 不表演、不上課：請 Claude 蓋自己的樓（`flow/company.js`） | 程式畫的 |
 | 13 | 寵物店 | `pets` | 不表演、不上課：送寵物照片、選誰跟著走（`flow/pet-shop.js`） | 程式畫的 |
 | 14 | 哲學課堂 | `philosophy` | `philosophy`（會問問題） | 0.4 MB |
-| 15 | 夜總會 | `nightclub` | `nightclub`（8 首中文＋2 首英文原創人聲神曲＋14 舞 10 分鐘 DJ 舞會） | 11.9 MB |
+| 15 | 夜總會 | `nightclub` | `nightclub`（9 首中文＋2 首英文原創人聲神曲＋15 舞 10 分鐘 DJ 舞會） | 13.1 MB |
 
 gkmike 的破屋翻修、數字門大作戰、IC設計龍頭不在小鎮裡（人 2026-12-19：「Mike 的三棟搬出小鎮」），在建築公司的 gkmike 字串裡，想要的人加進自己的街區。
 

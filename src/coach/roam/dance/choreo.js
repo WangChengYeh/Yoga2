@@ -16,8 +16,8 @@ const EASE = { hit: u => { const v = 1 - u; return 1 - v * v * v * (1 + 3 * u); 
 export const HOME = .12, OVER = .74 /* how far her pelvis goes over the foot she stands on, from between the two */, STEP = .5, SETTLE = .08;
 // How much of the time between two counts she is on her way: little, and she strikes and holds (三振, 安打); much, and one move runs into the next.
 // The bounce under a move that has none of its own.
-const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03, hit: .04, homerun: .035, diva: .03, sweet: .045, kpop: .025, hiphop: .05, waack: .035, latin: .02, club: .055, dunhuang: 0 });
-const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15, diva: 1.05, sweet: 1.25, kpop: 1.15, hiphop: .98, waack: 1.3, latin: 1.3, club: .92, dunhuang: .96 });
+const PULSE = Object.freeze({ happy: .04, arms: .02, spin: .015, strikeout: .03, hit: .04, homerun: .035, diva: .03, sweet: .045, kpop: .025, hiphop: .05, waack: .035, latin: .02, club: .055, dunhuang: 0, captain: .042 });
+const FLOW = Object.freeze({ happy: 1.3, arms: 1.1, spin: 1.35, strikeout: 1, hit: 1.1, homerun: 1.15, diva: 1.05, sweet: 1.25, kpop: 1.15, hiphop: .98, waack: 1.3, latin: 1.3, club: .92, dunhuang: .96, captain: .96 });
 // Every number a move can set, and the part of a beat it comes after the count: pelvis -> shoulders -> chest -> head (mocap power-chain overlapping action).
 const PARTS = { hips: { x: 0, z: 0, turn: 0, side: 0, tuck: 0 }, chest: { turn: .07, side: .07, fwd: .07, x: .06, z: .06 }, head: { turn: .12, side: .12, nod: .1 }, shrug: { left: .04, right: .04 }, groove: { down: 0, up: 0, twice: 0 }, level: { y: 0 }, face: { deg: 0 } };
 const LATE = Object.fromEntries(Object.entries(PARTS).flatMap(([p, ns]) => Object.entries(ns).map(([n, l]) => [`${p}.${n}`, l])));

@@ -506,6 +506,58 @@ const SONGS = Object.freeze([
       [76.5, 79.2, '一念定格，飛天入畫卷'],
     ],
   },
+  {
+    id: 'captain-alert', title: '艦長警報', file: 'captain-alert.mp3', style: 'captain', backdrop: 'captain',
+    bpm: 122.00, phase: .082, duration: 82.54,
+    keyPoses: [
+      ['captain-intro', 4.0], ['back-hips-stance', 9.4], ['back-double-kick', 12.8], ['back-kick-two', 13.3], ['idol-sway', 17.5], ['glare-whip', 20.5],
+      ['pre-turn-build', 26.8], ['pre-salute-freeze', 30.4], ['chorus-glare', 34.5], ['front-cross-slash', 43.0], ['break-double-kick', 54.0], ['siren-back-freeze', 58.1],
+      ['turn-reveal-drop', 61.0], ['final-cross-slash', 68.5], ['ending-salute', 81.2],
+    ],
+    sections: [
+      { start: 0, end: 8.4, style: 'captain', beatOff: 16 },
+      { start: 8.4, end: 12.2, style: 'captain', beatOff: 12 },
+      { start: 12.2, end: 23.6, style: 'captain', beatOff: 0 },
+      { start: 23.6, end: 29.8, style: 'captain', beatOff: 16 },
+      { start: 29.8, end: 31.4, style: 'captain', freezeBeat: 19.5 },
+      { start: 31.4, end: 42.4, style: 'captain', beatOff: 8 },
+      { start: 42.4, end: 52.2, style: 'captain', beatOff: 20 },
+      { start: 52.2, end: 57.2, style: 'captain', beatOff: 0 },
+      { start: 57.2, end: 59.1, style: 'captain', freezeBeat: 13.8 },
+      { start: 59.1, end: 66.8, style: 'captain', beatOff: 14.5 },
+      { start: 66.8, end: 79.8, style: 'captain', beatOff: 20 },
+      { start: 79.8, end: 82.6, style: 'captain', ending: true },
+    ],
+    lyrics: [
+      [0.46, 4.46, 'Emergency! 準備好接招了嗎？'],
+      [4.46, 8.42, '燈光鎖定，轉身看我的氣場'],
+      [8.42, 12.22, '雙手插腰，背身踩準節拍'],
+      [12.22, 14.62, '腳跟連踢，誰都移不開'],
+      [16.30, 19.78, '微微搖擺，光線劃過舞台'],
+      [19.78, 23.62, '一個回眸，全場心跳加速起來'],
+      [23.62, 25.62, '警報聲響，低音正在升溫'],
+      [25.62, 27.06, '別眨雙眼，看我俐落轉身'],
+      [27.60, 29.82, 'Three, two, one— Emergency!'],
+      [29.82, 31.42, '定格這一秒！'],
+      [31.42, 33.50, 'Emergency! 警報拉滿格'],
+      [33.50, 35.98, '轉身回眸，髮絲劃過風色'],
+      [35.98, 38.50, '雙手插腰，氣場全場封鎖'],
+      [39.44, 42.40, '重拍炸裂，目光全部看著我'],
+      [42.40, 44.85, '左手橫掃，右手鎖定節拍'],
+      [44.85, 47.32, '正面迎擊，光芒徹底展開'],
+      [47.32, 49.80, '艦長警報，今夜由我掌舵'],
+      [49.80, 52.04, '每個轉身，都是高光時刻！'],
+      [53.10, 55.52, 'Hey! Turn around! Hands on your hips!'],
+      [55.52, 57.16, 'Emergency!'],
+      [57.16, 59.08, 'Hold it right there!'],
+      [59.08, 61.80, '甩手轉身，重拍直接炸開來！'],
+      [66.80, 68.92, 'Emergency! Emergency!'],
+      [68.92, 70.92, '警報拉滿格'],
+      [70.92, 74.80, '轉身回眸，氣場全場封鎖'],
+      [74.80, 78.64, '艦長警報，今夜由我掌舵'],
+      [78.64, 81.70, 'Emergency! 全場焦點鎖定我！'],
+    ],
+  },
 ]);
 
 export default danceParty({
@@ -519,7 +571,7 @@ export default danceParty({
   props({ THREE, group, where }) {
     const BACKDROP_RING = {
       neon: 0xff3ba7, candy: 0xff85c0, moonlight: 0xb88cff, street: 0xff8833, disco: 0xffcf5c,
-      tropical: 0xff6b57, rooftop: 0x5cc8ff, funk: 0x39ff88, ice: 0x5cf2ff, dunhuang: 0xffb84d,
+      tropical: 0xff6b57, rooftop: 0x5cc8ff, funk: 0x39ff88, ice: 0x5cf2ff, dunhuang: 0xffb84d, captain: 0x60a5fa,
     };
     const ringMat = new THREE.MeshStandardMaterial({ color: BACKDROP_RING.neon, emissive: BACKDROP_RING.neon, emissiveIntensity: 1.35, roughness: .2 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .034, 10, 36), ringMat);
