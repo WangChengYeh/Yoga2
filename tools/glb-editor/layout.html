@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; font-src data:">
+<title>GLB Editor · 本機模型編輯器</title>
+<style>
+:root{color-scheme:dark;--mint:#88efcc;--line:#2b343d;--dim:#9daab6;--panel:#161c23;--bg:#0f141a;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;color:#eef4f7}
+*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg)}button,select,input{font:inherit;color:inherit;accent-color:var(--mint)}button,select{cursor:pointer;background:none;border:none;border-radius:8px;padding:0 12px;height:36px;display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}button:hover,button:focus-visible,select:hover{background:#ffffff12}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:1px}button.on{background:#87efcc1c;color:var(--mint)}button.primary{background:var(--mint);color:#092b23;font-weight:650}button.primary:hover{background:#b6ffe4}button:disabled{opacity:.38;pointer-events:none}svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none;vertical-align:middle}header,footer,.row{display:flex;align-items:center;gap:10px}header{height:65px;flex:none;padding:0 22px;border-bottom:1px solid var(--line);background:#141a21;z-index:4}header strong{font-size:18px;letter-spacing:-.55px;white-space:nowrap}header .logo{width:30px;height:32px;color:var(--mint)}.spacer{flex:1}.muted,small{color:var(--dim)}small{font-size:12px}.divider{width:1px;height:22px;background:var(--line);margin:0 6px}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}main{position:relative;display:flex;flex:1;min-height:0}#stage{flex:1;min-width:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#202e39,#0e141b 80%)}#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}.empty #stage:before{content:"";inset:0;position:absolute;background:radial-gradient(circle,#a4bcca2b .8px,transparent 1px) center/26px 26px;mask-image:radial-gradient(ellipse,#0003 5%,#000 70%,#0007)}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;overflow:auto;pointer-events:none}#start button{pointer-events:auto}#start h1{font-size:clamp(24px,3vw,33px);line-height:1.35;letter-spacing:.01em;margin:24px 0 9px;font-weight:650}#start p{margin:0 0 25px;color:#bac7d1;font-size:15px}#start .primary{height:46px;font-size:15px;padding:0 26px;border-radius:11px}#start small{margin-top:18px;display:flex;align-items:center;gap:6px}#start small svg{width:15px}#art{width:202px;height:min(25vh,175px);stroke:none;filter:drop-shadow(0 16px 28px #36cea91c)}#drop{display:none;position:absolute;inset:12px;border:2px dashed var(--mint);background:#10241fee;z-index:8;border-radius:16px;place-items:center;font-size:23px;color:var(--mint);pointer-events:none}body.drag #drop{display:grid}
+.empty .loaded,body:not(.empty) #start,[hidden]{display:none!important}
+#angles,#tools{position:absolute;display:flex;gap:2px;padding:4px;background:#151c24ed;box-shadow:0 5px 18px #0002;border:1px solid #38434e;border-radius:12px}
+#angles{left:16px;top:16px}#angles button{font-size:13px;height:30px;padding:0 10px}#tools{bottom:18px;left:50%;transform:translateX(-50%);align-items:center}#tools button{padding:0 11px;font-size:13px}#axis{position:absolute;right:14px;top:14px;pointer-events:none;width:90px;height:90px}#toast{position:absolute;left:50%;top:72px;transform:translateX(-50%);background:#26333d;color:white;padding:11px 18px;border:1px solid #51606b;box-shadow:0 8px 30px #0004;border-radius:10px;z-index:6;width:max-content;max-width:92%;overflow-wrap:anywhere}
+aside{background:var(--panel);border-left:1px solid var(--line);width:302px;display:flex;flex-direction:column;z-index:3}#tabs{padding:10px 14px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}#tabs button{flex:1;border-radius:0;color:var(--dim);font-weight:600;height:40px;border-bottom:2px solid transparent}#tabs button.on{color:var(--mint);background:none;border-bottom-color:var(--mint)}#tabs #close{flex:none;padding:0 4px}#objects,#settings{display:flex;flex-direction:column;min-height:0;flex:1}#settings{padding:16px;overflow:auto;gap:14px}#settings>*{flex:none}#settings select, input[type=search]{width:100%;background:#0f151b;border:1px solid #333f49;border-radius:8px;padding:7px 10px;min-width:0}
+.search{padding:15px 15px 6px}.listhead{padding:4px 14px 7px;color:var(--dim);font-size:12px}.listhead button{font-size:12px;height:26px;padding:0 5px}#list{flex:1;overflow:auto;padding:0 9px 8px;min-height:80px;scrollbar-width:thin}#list .row{gap:4px;border-radius:7px;padding:1px 2px;margin-bottom:2px}#list .row:hover{background:#ffffff08}#list button{height:34px;padding:0 7px;font-size:13px;text-align:left}#list .row>button:first-child{flex:1;min-width:0;justify-content:flex-start}#list .row>button:last-child{color:var(--dim)}#list svg{width:16px;color:#a6b6c0}#list .sel{background:#82edcb1c!important;color:var(--mint)}#list .sel svg{color:var(--mint)}#list .off{opacity:.47}#info{padding:14px;border-top:1px solid var(--line);background:#131a21}#info strong{display:block;margin-bottom:4px}#info small{display:block;overflow-wrap:anywhere}#info .row{gap:6px;margin-top:10px}.border{border:1px solid #35424d}#info button{flex:1;padding:0 7px;font-size:13px;height:32px}
+h3{font-size:13px;color:var(--dim);margin:0;font-weight:500}#settings label{display:flex;align-items:center;gap:12px;justify-content:space-between}#settings label input[type=range]{width:126px}hr{border:none;height:1px;background:var(--line);width:100%;margin:3px 0}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats>div{display:grid;font-variant-numeric:tabular-nums;background:#10161c;padding:9px 11px;border-radius:8px}input[type=checkbox]{width:17px;height:17px}
+footer{padding:0 18px;height:35px;flex:none;background:#131920;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}footer .dot{background:var(--mint);width:6px;height:6px;border-radius:50%;flex:none}kbd{font:12px ui-monospace,monospace;border:1px solid #48535b;padding:2px 6px;background:#202833;border-radius:5px}
+dialog{border:1px solid #414f59;border-radius:16px;padding:20px;background:#18212a;color:#eaf2f8;width:min(410px,94vw)}dialog::backdrop{background:#030609aa}dialog p{display:flex;justify-content:space-between;gap:12px;margin:16px 0}dialog small{display:block;margin-top:12px}#anim{position:absolute;left:16px;top:65px;max-width:calc(100% - 32px);background:#151c24ed;padding:3px 8px;border-radius:10px}#anim select{max-width:174px}#anim input{min-width:50px;width:120px}#anim button{padding:0 6px}
+@media(max-width:860px){.wide{display:none}header{height:55px;padding:0 12px;gap:6px}header button{padding:0 9px}header strong{font-size:16px}aside{position:absolute;right:0;top:0;bottom:0;max-width:92%;box-shadow:-10px 0 30px #0004}#tools button{padding:0 9px}#angles{top:10px;left:10px}#angles button{padding:0 8px}#axis{width:65px;height:65px;right:4px;top:5px}footer{padding:0 12px;font-size:11px;height:31px}}
+@media(max-width:530px){.compact{display:none}#start p{font-size:14px}header .logo{width:25px}#tools{bottom:12px}#anim{left:9px;top:58px}#anim input{width:80px}#angles button{font-size:12px;padding:0 7px}}
+@media(max-height:510px){#art{height:66px}#start h1{margin:10px 0 5px}#start p{margin:0 0 10px}#start small{margin-top:10px}}
+
+@media(max-width:370px){header strong{font-size:14px}header .logo{display:none}header{gap:2px;padding:0 7px}}
+@media(max-height:575px){#info{padding:7px}#info .row{margin-top:4px}.search{padding:6px 10px}.listhead{padding:0 12px}#list{min-height:45px}#tabs{padding-top:0}}
+
+#history{gap:0}#history button,#help{padding:0 8px}#export{gap:5px}#export[disabled]{opacity:.65}#changes{color:var(--mint);white-space:nowrap}
+#editbar{position:absolute;display:flex;gap:2px;align-items:center;left:16px;top:67px;border-radius:12px;padding:4px;background:#151c24ed;border:1px solid #38434e;box-shadow:0 5px 18px #0002}#editbar button{font-size:13px;height:32px;padding:0 10px}#delete:not(:disabled),.danger{color:#ffa69c}#delete:not(:disabled):hover,.danger:hover{background:#fa71631c}#anim{top:121px}
+#properties{border-top:1px solid var(--line);margin-top:10px}#properties #zero{flex:none;color:var(--mint);font-size:12px;height:24px}
+#coords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+#coords label{border:1px solid #39434e;background:#0e151d;border-radius:6px;display:flex;align-items:center;font-size:12px;padding:6px;gap:4px;color:#ffa69c}
+#coords label:nth-child(2){color:#8aeacc}#coords label:nth-child(3){color:#8abaff}
+#coords input{padding:0;border:0;background:none;color:#f9fbff;min-width:0;width:100%;font:12px/1.7 ui-monospace,monospace;appearance:textfield}
+#coords input::-webkit-inner-spin-button{appearance:none}#coords label:focus-within{border-color:var(--mint)}#coords input:focus{outline:0}
+#info{max-height:64%;overflow:auto}#list .changed{box-shadow:inset 2px 0 var(--mint)}
+#toast{top:auto;bottom:82px;pointer-events:none}#info .row{gap:4px}
+aside{width:312px}#export svg{width:16px}
+@media(max-width:1050px){header .wide{display:none}header{gap:5px}}
+@media(max-width:860px){#editbar{left:10px;top:58px}#anim{top:106px}}
+@media(max-width:680px){body:not(.empty) header strong,body:not(.empty) header .compact,body:not(.empty) header #help{display:none}header .open>span{display:none}body:not(.empty) header{gap:2px}#editbar button{padding:0 8px}}
+@media(max-width:420px){body:not(.empty) header .logo{display:block}header{padding:0 6px}header button{padding:0 7px}#export{margin-left:2px}}
+@media(max-height:600px){#info{max-height:58%}#list{min-height:44px}}
+#trace{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#regionbar{position:absolute;left:16px;top:118px;max-width:calc(100% - 24px);border:1px solid #374953;background:#141d25f5;border-radius:12px;padding:5px 7px;box-shadow:0 4px 15px #0002}
+#regionbar .row{gap:3px}#regionbar button,#regionbar select{font-size:13px;height:32px;padding:0 8px;gap:5px}#regionbar select{background:#0c151b;color:#ebfaff;margin-left:4px}#regionbar #finish{color:var(--mint)}#regionbar #result{padding:0 7px;font-size:12px;color:#bbd4d5;font-variant-numeric:tabular-nums}#drawing{border-bottom:1px solid #32414b;padding-bottom:4px;margin-bottom:3px}
+#stage:has(#trace:not([hidden])) #anim{display:none}#list .inRegion button:first-child:after{content:"";margin-left:auto;width:7px;height:7px;border-radius:50%;flex:none;background:#75eac8}
+@media(max-width:860px){#regionbar{left:10px;top:106px}#editbar button{gap:5px;padding:0 7px}}
+@media(max-width:370px){#editbar button{gap:3px;padding:0 5px}#editbar .divider{margin:0 2px}}
+#fabric{padding:8px 3px 4px;border-top:1px solid var(--line);margin-top:4px;font-size:12px;color:var(--dim);min-width:214px;max-width:262px}
+#projectControls label{display:flex;align-items:center;gap:5px}#projectControls input{width:145px}#photoOpen{width:100%;margin:5px 0;color:var(--mint)}#photoCanvas{display:block;position:static;max-width:210px;max-height:140px;width:auto;height:auto;margin:auto;cursor:crosshair;pointer-events:auto}
+#photoHint{max-width:214px;margin:6px 0;line-height:1.5}
+#regionbar:has(#photoBox:not([hidden])){max-height:calc(100% - 194px);overflow:auto}
+#uniform{width:100%;margin-bottom:6px}#smooth{width:100%;margin-bottom:6px}#fabricLabel{margin-bottom:7px}#preview{width:100%}#chip{width:20px;height:20px;border:1px solid #ffffff77;border-radius:5px}#sample{font:13px monospace;flex:1;color:#fff;margin-left:4px}#inspect label{display:flex;align-items:center;gap:6px;margin:10px 0}#power{flex:1;min-width:0;max-width:155px}#amount{width:38px;text-align:right}
+#fabricLabel{max-width:247px;line-height:1.55}#same{font-size:12px;margin-top:6px;color:#fac986}
+#swatches{display:flex;align-items:center;gap:9px;margin-top:8px}
+#regionbar #swatches [data-tint]{height:23px;width:23px;padding:0;border:1px solid #ffffff55;border-radius:50%}
+#regionbar #swatches .on{outline:2px solid var(--mint);outline-offset:2px}
+#apply,#cancelFix{flex:1}body.review #editbar,body.review #anim,body.review #objects,body.review #settings,body.review #tabs{pointer-events:none;opacity:.42}
+#stage:has(#anim:not([hidden])) #regionbar{top:170px}
+@media(max-height:600px){#regionbar{max-height:calc(100% - 130px);overflow:auto}#regionbar:has(#inspect:not([hidden])){top:8px;max-height:calc(100% - 16px)}}
+#lassoSettings{display:flex;align-items:center;gap:6px;padding:7px 2px;color:var(--dim);font-size:12px}#sensitivity{width:95px}#sensitivityValue{min-width:32px}#growControls{padding:6px 2px;font-size:12px;color:var(--dim)}#growControls input{width:95px}#growControls input[type=number]{width:60px}#growControls input[type=checkbox]{width:auto}#regionbar{width:270px;max-width:calc(100% - 24px)}#regionbar .row{flex-wrap:wrap}#selectionUndo{width:100%;margin-top:4px}</style><!-- Meshoptimizer decoder, Copyright (C) 2016-2024 Arseny Kapoulkine, distributed under the MIT license below. --></head>
+<body class="empty">
+<header><svg class="logo" viewBox="0 0 32 34"><path d="M16 2 30 10v14l-14 8L2 24V10Z M2 10l14 8 14-8M16 18v14M9 6l14 8v7"/></svg><strong>GLB Editor</strong><span class="divider compact loaded"></span><span id="file" class="muted cut compact loaded"></span><span class="spacer"></span>
+<div class="row loaded" id="history">
+<button id="undo" title="復原 (⌘/Ctrl Z)" data-i="undo" disabled></button><button id="redo" title="重做 (⌘/Ctrl Shift Z)" data-i="redo" disabled></button></div>
+<button id="help" title="操作說明 (?)" aria-label="操作說明" data-i="help"></button><button id="png" class="loaded" data-i="camera" title="匯出 PNG"><span class="wide">匯出 PNG</span></button>
+<button id="panel" class="loaded" title="物件與設定" data-i="panel"><span class="wide">檢視面板</span></button><button class="open border" data-i="folder" title="開啟 GLB"><span>開啟<span class="compact">模型</span></span></button><button id="export" class="loaded primary" data-i="download" title="另存 GLB (⌘/Ctrl S)">另存<span class="compact"> GLB</span></button></header>
+<main>
+<section id="stage">
+<canvas id="view" aria-label="3D 模型檢視區"></canvas>
+<canvas id="trace" hidden></canvas>
+<div id="regionbar" hidden>
+ <div id="drawing" class="row"><button id="rect" data-i="region">框選</button><button id="circle">圓形</button><button id="grow">點選擴張</button><button id="free" data-i="lasso">套索</button><select id="combine" aria-label="選區模式"><option value="replace">重新選取</option><option value="add">加選</option><option value="subtract">減選</option></select></div>
+ <div class="row"><span id="result" role="status"></span><span class="spacer"></span><button id="clearR">清除</button><button id="finish">完成</button></div>
+<div id="lassoSettings" hidden><label for="sensitivity">顏色敏銳度</label><input id="sensitivity" type="range" min="1" max="100" value="65"><output id="sensitivityValue">65%</output></div><div id="growControls" hidden><label>每輪擴張 <input id="growSize" type="range" min="1" max="8192" value="64"></label><input id="growNumber" type="number" min="1" max="8192" value="64" aria-label="擴張像素"><output id="growValue">64 px</output><label>每點循環 <input id="growLoops" type="number" min="1" max="10" value="10"></label><label><input id="growConnected" type="checkbox">連通色塊</label><button id="selectionUndo">復原選區</button></div><div id="fabric"><div id="fabricLabel"></div><button id="uniform" class="primary" disabled>均勻填色</button><button id="smooth" class="border" disabled>均勻附近顏色</button><button id="preview" class="primary" disabled>取樣外圍顏色</button>
+<label id="targetLabel">編輯網格<select id="paintTarget"></select></label><input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" hidden>
+<button id="photoOpen" class="border">匯入照片取色</button>
+<div id="photoBox" hidden><canvas id="photoCanvas"></canvas><div id="photoHint"></div><button id="project" class="primary">照片貼到選區</button>
+<div id="projectControls" hidden>
+<label>縮放 <input id="pScale" type="range" min="25" max="300" value="100"></label>
+<label>旋轉 <input id="pAngle" type="range" min="-180" max="180" value="0"></label>
+<label>水平 <input id="pX" type="range" min="-100" max="100" value="0"></label>
+<label>垂直 <input id="pY" type="range" min="-100" max="100" value="0"></label>
+</div></div>
+<div id="inspect" hidden>
+<div class="row"><i id="chip"></i><output id="sample"></output><button id="compare">看原色</button></div>
+<div id="swatches" hidden><button id="ring">外圍色</button><button data-tint="#2352BE" title="靛藍"></button><button data-tint="#42DEC9" title="薄荷"></button><button data-tint="#A290FA" title="紫羅蘭"></button></div><div id="same" hidden>與選區同色，可用色票試填。</div><label>強度<input id="power" type="range" min="1" max="100" value="100"><output id="amount">100%</output></label>
+<div class="row"><button class="border" id="cancelFix">取消</button><button class="primary" id="apply">填補</button></div>
+</div></div>
+</div>
+<div id="start">
+<svg id="art" viewBox="0 0 200 174" aria-hidden="true"><defs>
+<linearGradient id="a" x2=".35" y2="1"><stop stop-color="#cfffee"/><stop offset="1" stop-color="#5ad7b4"/></linearGradient>
+<linearGradient id="b" x2=".75" y2="1"><stop stop-color="#57debc"/><stop offset="1" stop-color="#247d81"/></linearGradient>
+<linearGradient id="c" x2=".1" y2="1"><stop stop-color="#3cb3a5"/><stop offset="1" stop-color="#17465b"/></linearGradient>
+</defs><g stroke="#63958c" stroke-width="1.2"><path d="M36 18H18v18m146-18h18v18M36 152H18v-18m146 18h18v-18"/></g>
+<g stroke="#b3ffe8" stroke-width=".85"><path fill="url(#a)" d="M100 12 159 45 109 76 41 45Z"/><path fill="url(#b)" d="M41 45 109 76 100 152 48 117Z"/><path fill="url(#c)" d="M159 45 109 76 100 152 155 112Z"/><path fill="#95f5d0" d="M41 45 100 12 77 46Z"/><path fill="#4cb89d" d="m77 46 32 30-68-31Z"/><path fill="#71dbbf" d="m77 46 82-1-50 31Z"/><path fill="#3bb59d" d="m41 45 30 55 38-24Z"/><path fill="#318e83" d="m71 100 29 52 9-76Z"/><path fill="#1c676e" d="m109 76 46 36-55 40Z"/><path fill="#26848a" d="m159 45-21 32 17 35Z"/></g><g fill="#e5fff5"><circle cx="41" cy="45" r="3"/><circle cx="100" cy="12" r="3"/><circle cx="159" cy="45" r="3"/><circle cx="109" cy="76" r="3"/><circle cx="100" cy="152" r="3"/></g></svg>
+<h1>拖曳 GLB 模型到這裡</h1><p>選區 → 取樣外圍顏色 → 填補 → 另存 GLB</p><button class="primary open" data-i="folder">選擇 GLB 檔案</button><small data-i="lock">僅在此裝置讀取，檔案不會上傳</small></div>
+<div id="angles" class="loaded"><button data-v="front">正面</button><button data-v="side">側面</button><button data-v="back">背面</button><button data-v="top">俯視</button><button data-v="iso">斜視</button></div>
+<canvas id="axis" class="loaded" width="180" height="180"></canvas>
+<div id="anim" class="row" hidden><button id="play" data-i="play" title="播放或暫停"></button><select id="clip" aria-label="動畫片段"></select><input type="range" min="0" max="1000" value="0" id="scrub" aria-label="動畫時間"></div>
+<div class="loaded" id="editbar"><button id="pick" class="on" data-i="pointer" title="選取 (V)">選取</button><button id="region" title="表面選區 (B)" data-i="region">選區</button><button id="move" data-i="move" title="移動 (M)">移動</button><span class="divider"></span><button id="delete" title="刪除選取的物件 (Delete)" data-i="bin" disabled><span class="wide">刪除</span></button></div>
+<div id="tools" class="loaded"><button id="home" data-i="fit" title="全景 (R)"><span class="wide">全景</span></button><button id="focus" data-i="target" title="聚焦選取 (F)"><span class="wide">聚焦</span></button><span class="divider"></span><button id="spin" data-i="spin" title="自動旋轉"><span class="wide">旋轉</span></button><button id="wire" data-i="wire" title="線框 (W)"><span class="wide">線框</span></button><button id="grid" data-i="grid" title="格線 (G)"><span class="wide">格線</span></button><button id="full" title="全螢幕" data-i="full"></button></div>
+<div id="toast" role="status" hidden></div>
+</section>
+<aside hidden><div id="tabs"><button class="on" id="objtab" data-i="layers">物件</button><button id="settab" data-i="settings">場景</button><button id="close" title="關閉面板" data-i="close"></button></div>
+<section id="objects"><div class="search"><input type="search" id="q" placeholder="搜尋物件或材質" aria-label="搜尋物件或材質"></div>
+<div class="row listhead"><span id="count"></span><div class="spacer"></div><button id="all">全部顯示</button></div>
+<div id="list"></div>
+<div id="info"><strong class="cut" id="selected">尚未選取物件</strong><small id="details">點選模型或清單中的物件</small><div id="properties" hidden><div class="row"><small>相對位移（公尺）</small><span class="spacer"></span><button id="zero">歸零</button></div><div id="coords"><label>X<input aria-label="X 軸位移" id="dX" type="number" min="-1000000" max="1000000" step="0.001" value="0"></label><label>Y<input aria-label="Y 軸位移" id="dY" type="number" min="-1000000" max="1000000" step="0.001" value="0"></label><label>Z<input aria-label="Z 軸位移" id="dZ" type="number" min="-1000000" max="1000000" step="0.001" value="0"></label></div>
+<div class="row"><button class="border" id="move2" data-i="move">移動</button><button class="border danger" id="del2" data-i="bin">刪除</button></div></div>
+<div class="row"><button class="border" id="solo">單獨檢視</button><button class="border" id="zoom">聚焦</button><button class="border" id="box">外框</button></div></div>
+</section>
+<section id="settings" hidden>
+<h3>模型資訊</h3><div class="stats" id="stats"></div>
+<hr><h3>顯示設定</h3>
+<label>背景<select id="bg" style="width:155px"><option value="dark">深灰</option><option value="light">淺灰</option><option value="white">純白</option><option value="green">灰綠</option></select></label>
+<label>燈光強度<input id="light" type="range" min="0" max="220" value="100"></label>
+<label>視角廣度<input id="fov" type="range" min="15" max="90" value="36"></label>
+<label>顯示骨架<input type="checkbox" id="bones"></label>
+<label>匯出透明背景<input type="checkbox" id="alpha"></label>
+<hr><h3>檢視設定</h3><button id="save" class="border" data-i="download">儲存設定檔</button><button id="restore" class="border" data-i="folder">載入設定檔</button><small>以 JSON 保存目前視角、顯示物件與場景。下次開啟相同模型後即可載入。</small>
+<button id="reset" class="border">還原預設檢視</button>
+</section></aside>
+<div id="drop">放開以開啟 GLB</div></main>
+<footer><span class="dot"></span><span id="changes" hidden></span><span class="cut" id="status">本機模式</span><span class="spacer"></span><span class="loaded wide">左鍵旋轉　右鍵平移　滾輪縮放　雙擊聚焦</span><span class="compact emptyhint">.GLB　/　glTF 2.0</span></footer>
+<dialog id="guide"><div class="row"><strong>操作說明</strong><div class="spacer"></div><button id="done" data-i="close" title="關閉說明"></button></div>
+<p>表面選區<span><kbd>B</kbd> 框選　<kbd>L</kbd> 套索</span></p><small>拖曳選取可見的三角面。Shift 加選，Option / Alt 減選。按完成後可旋轉查看，Esc 清除。圈選後按「取樣外圍顏色」或「匯入照片取色」並點選照片，檢查預覽與強度，按「填補」後再另存 GLB。支援 具有 UV 的網格。底模初始為單色，可先用色票試填，再用外圍色還原。移動與刪除操作以整個物件為單位。</small><p>選取或移動<span><kbd>V</kbd> 選取　<kbd>M</kbd> 移動</span></p><p>刪除物件<span><kbd>Delete</kbd> 或 <kbd>⌫</kbd></span></p><p>復原與重做<span>⌘ / Ctrl + Z　加 Shift 重做</span></p><p>另存為 GLB<span>⌘ / Ctrl + S</span></p><p>旋轉模型視角<span>左鍵拖曳或單指滑動</span></p><p>移動畫面<span>右鍵拖曳或雙指滑動</span></p><p>放大與縮小<span>滾輪或雙指縮放</span></p><p>選取物件<span>點一下模型或清單</span></p><p>聚焦物件<span>雙擊模型或 <kbd>F</kbd></span></p><p>還原全景<span><kbd>R</kbd></span></p><p>線框與格線<span><kbd>W</kbd>　<kbd>G</kbd></span></p><p>開啟檔案<span><kbd>O</kbd></span></p>
+<hr><small>選好物件後，拖曳彩色軸線或輸入位移。編輯以各網格為單位，移動會寫入頂點，骨架保持原位。刪除表面可能留下空洞，不會自動補面。</small><small>眼睛按鈕只影響檢視。另存會保留隱藏的物件，排除已刪除的物件。檢視設定 JSON 不含模型修改。支援內嵌資源的標準 GLB 2.0。若模型含動畫，左上方會出現播放控制。</small><small>Powered by Three.js · MIT</small></dialog>
+<input type="file" id="choose" accept=".glb,model/gltf-binary" hidden><input type="file" id="config" accept=".json" hidden>
+<script>/*APP*/</script>
+</body></html>
