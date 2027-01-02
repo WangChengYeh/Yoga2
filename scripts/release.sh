@@ -144,8 +144,15 @@ if [ -z "$PUBLISH" ]; then step "2. Version $VERSION (dry run, not committed)"; 
 step "3. Unit tests"
 # The gate is npm test's own exit status (#1779): "# fail 0" alone let a file through that was cancelled in the
 # parallel run and failed again alone, and the pipeline's status was tee's. The summary for the notes comes after.
+# A web release: GitHub ran the same tests on the pull request this commit came in with, so they are not run again here (the person,
+# 2027-01-02: 「因為GitHub 會試，你就不要試」). No such answer, or a part that did not pass: they run here as before. Apps always run them.
+TESTED=; if [ -n "$WEB" ] && [ -n "$PUBLISH" ]; then
+  MERGED=$(gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/pulls" -q '.[0].number' 2>/dev/null || true)
+  [ -z "$MERGED" ] || TESTED=$(gh pr view "$MERGED" --json statusCheckRollup -q '[.statusCheckRollup[]|select((.name//"")|startswith("units"))]|if length>0 and all(.conclusion=="SUCCESS") then "yes" else "" end' 2>/dev/null || true)
+fi
+if [ "$TESTED" = yes ]; then echo "GitHub passed the unit tests of pull request $MERGED: not run again here." | tee "$OUT/unit-tests.txt"; else
 npm test > "$OUT/unit-tests.log" 2>&1 || { tail -40 "$OUT/unit-tests.log"; echo "Unit tests failed (whole log: $OUT/unit-tests.log): no release."; exit 1; }
-grep -E "^# (tests|pass|fail)" "$OUT/unit-tests.log" | tee "$OUT/unit-tests.txt"
+grep -E "^# (tests|pass|fail)" "$OUT/unit-tests.log" | tee "$OUT/unit-tests.txt"; fi
 
 step "4. Web build"
 npm run build >/dev/null
