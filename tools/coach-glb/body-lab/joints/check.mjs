@@ -60,7 +60,7 @@ export function compare(now,base) {
     }
     const args=[clips.length,total,now.stress[name].length,360,...delta,peak];
     rows.push({name,args,where});
-    if (clips.length!==57 || total!==84174 || args[2]!==181 || !(peak>0 && peak<=8000)
+    if (clips.length!==58 || total!==86965 || args[2]!==181 || !(peak>0 && peak<=8000)
         || delta.some((v,j)=>v>(j===3?400:5000))) errors.push({name,delta,where,peak});
   }
   return {rows,errors};

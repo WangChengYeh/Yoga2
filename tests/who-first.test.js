@@ -9,7 +9,7 @@ const ARMS = /高血壓.*放胸前/, LOW = /高血壓、青光眼別久停/, TUR
 const WHO = { reach: ARMS, side: ARMS, alternate: ARMS, 'reach-behind': ARMS, 'y1-morning-sun': ARMS, 'y1-warrior-1': ARMS,
   'y1-fold': LOW, 'y1-fold-flex': LOW, 'y1-evening': LOW, 'y1-deep-fold': LOW, 'wide-fold': /高血壓、骨鬆先諮詢/,
   'y1-twist': TURN, 'y1-twist-both': TURN, 'y1-twist-deep': TURN,
-  'y1-cat-cow': /骨鬆、椎間盤傷先諮詢/, 'y1-child': /懷孕、膝蓋有傷先諮詢/, 'y1-cobra': /懷孕不要趴著，先跳過/, 'y1-down-dog': /高血壓、青光眼先不要做/ };
+  'y1-side-squat': /膝蓋不穩先諮詢/, 'y1-cat-cow': /骨鬆、椎間盤傷先諮詢/, 'y1-child': /懷孕、膝蓋有傷先諮詢/, 'y1-cobra': /懷孕不要趴著，先跳過/, 'y1-down-dog': /高血壓、青光眼先不要做/ };
 const still = (a, b) => JSON.stringify(a, (k, v) => (typeof v === 'number' ? Math.round(v * 50) : v)) === JSON.stringify(b, (k, v) => (typeof v === 'number' ? Math.round(v * 50) : v));
 
 test('issue 2613: who should not do it is said before the body goes into the pose, one thing, whole', () => {

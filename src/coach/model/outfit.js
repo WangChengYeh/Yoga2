@@ -2,9 +2,9 @@
 // The 01 or 05 choice in the wardrobe also changes the surface under the garment (issue 3092).
 // Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.21.38';
-import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.38';
-import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.38';
+import { net as theNet } from '../../devices/net/index.js?v=0.21.39';
+import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.39';
+import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.39';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];

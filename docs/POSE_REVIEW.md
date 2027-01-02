@@ -38,7 +38,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 
 ## 每個動作的參考和檢查
 
-每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 11 個在 `src/courses/references.js`，課程包的 20 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
+每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 11 個在 `src/courses/references.js`，課程包的 21 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
 
 量不到的（呼吸、肩胛、腳尖勾起、力量從哪裡來）只寫在參考和口令裡，由 Claude 看畫出來的圖，把看到的寫進 PR（[RULES.md](RULES.md)「工作方式」第 19 條）。
 
@@ -64,6 +64,7 @@ ZOOM=3 ONLY=y1-squat npm run test:pose-review   # 放大
 | 弓箭步 | 前膝在腳踝上方，後膝在髖的下方、離地一點，上身直立（[NC State](https://yoga.chass.ncsu.edu/asana/standing-poses/)、[Liforme](https://liforme.com/blogs/blog/low-crescent-lunge-pose)） | 前膝在腳踝正上方、後大腿斜後約 20°、後膝彎約 60°，後腳跟在腳趾上方 | 一般 |
 | 戰士一式 | 前膝在腳踝上方、大腿往水平，後腳約 45° 踩平，兩腳左右一個髖寬，骨盆盡量朝前、不硬轉（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前大腿比水平高約 20° | 初學版：前膝彎得比 90° 淺，後腳跟才踩得住 |
 | 戰士二式 | 前膝在腳踝上方、對準第二趾，大腿接近水平，上身直立，手臂平舉，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)、[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-two)） | 前大腿比水平高約 15°、膝在腳踝正上方 | 一般，比全深淺一點 |
+| 側蹲式 | 一腳往旁邊打直，另一腳蹲下：膝蓋對準第二趾、不內扣，臀部往後坐，蹲的那隻腳跟踩地；先半蹲，全蹲是進階（[ACE](https://www.acefitness.org/resources/everyone/exercise-library/50/side-lunge/)、[Liforme](https://liforme.com/blogs/blog/side-lunge-pose-skandasana)、[Gaia](https://gaia.com/article/ardha-malasana-half-squat-pose)） | 半蹲膝彎約 95°、上身前傾約 19°；全蹲膝彎約 141°、前傾約 32°，直腿腳跟著地、腳尖朝上；兩膝都在腳尖方向上 | 半蹲和全蹲各停一次，停在半蹲也算對 |
 | 三角式 | 吐氣從髖往前腳倒、骨盆跟著倒，兩側腰都長、背不拱，下手輕放在小腿或磚，手臂上下一直線，吸氣起來；兩腿伸直時髖部不會完全疊起來，不要求「完全打開」（[Yoga International](https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose)、[Yoga Journal](https://www.yogajournal.com/poses/extended-triangle-pose/)、[YogaUOnline](https://yogauonline.com/yoga-poses/triangle-pose/)） | 骨盆倒 42°（阿橘 31°）、手掌斜搭在小腿上（手腕彎 10° 以內、手肘 7° 以內、手臂左右偏 10° 以內），看前面 | 初學版：手在小腿、不抬頭 |
 | 樹式 | 腳掌貼站立腿大腿內側、避開膝蓋，骨盆水平朝前，抬起的膝蓋不硬往後壓（[YogaUOnline](https://yogauonline.com/yoga-poses/tree-pose/)、[Yoga Journal](https://www.yogajournal.com/poses/tree-pose-2/)、[Dr. Weil](https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/)） | 腳掌貼住大腿，骨盆水平；每邊先雙手放胸前 10 秒，再往上舉 10 秒 | 一般 |
 | 貓牛式 | 手在肩下、膝在髖下；牛抬胸、貓把背拱圓、頭放鬆（[Yoga Basics 貓](https://www.yogabasics.com/asana/cat/)、[牛](https://www.yogabasics.com/asana/dog-tilt/)、[Yoga Journal](https://www.yogajournal.com/poses/cow-pose/)、[HealthLinkBC](https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose)）；彎背會壓到脊椎，骨質疏鬆的人先諮詢（[Royal Osteoporosis Society](https://www.theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)） | 背有明顯的圓和凹，手和膝蓋從頭到尾留在原地：背拱圓時變短 11 公分，由手臂（約 11°）和大腿（約 4°）斜一點補上 | 一般 |

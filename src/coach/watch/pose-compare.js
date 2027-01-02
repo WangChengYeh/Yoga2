@@ -5,8 +5,8 @@
 // What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
 // pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
 
-import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.21.38';
-import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.21.38';
+import { FOLD_ROOM, foldShort, warningOf } from './pose-body.js?v=0.21.39';
+import { offMat, seatUp, spokenCue } from './spoken-cue.js?v=0.21.39';
 
 export const JOINTS = Object.freeze([
   { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
@@ -210,6 +210,7 @@ function roomFor(j, target, wider, propped = false, onFours = false) {
   if (target?.behind) return ELBOWS.has(j.key) ? TOWEL : /sh/.test(j.key) ? PAD : 0;
   if (target?.higher) return ELBOWS.has(j.key) ? 6 : 0; // the hand before the shin: that wrist is read against the leg, up to 18 off on the coach's own picture
   if (target?.kneesBend) return wider ? 0 : KNEES.has(j.key) ? FOLD_KNEE : ELBOWS.has(j.key) ? 14 /* a straight arm beside the head is read at 153 to 161 */ : 0;
+  if (target?.stayUp) return wider && /hip|knee/.test(j.key) ? j.key[0] === target.frontKnee.side[0] ? KNEES.has(j.key) ? 57 : 52 : HIPS.has(j.key) ? 24 : 0 : 0; // 側蹲式 all the way down: half way is right too, the knee at 95 where hers is at 40
   if (target?.padded) return /hip|knee/.test(j.key) ? PAD : 0;
   return target?.tree && j.key[0] === target.tree[0] && /hip|knee/.test(j.key) ? KNEES.has(j.key) ? 14 /* its foot is hidden: up to 28 off */ : 10 : 0;
 }
@@ -345,7 +346,7 @@ export function evaluate(user, coach, body = null, holding = null, side = false,
   // 戰士二式 with the feet too near each other: however far the front knee bends, the hip above it stays open and the knee goes past the ankle, and
   // 「右膝彎一點」 and then 「右髖再彎一點」 stood there to the hold's end. The feet come first (docs/RULES.md). The stance over the back leg, which is straight.
   const stance = p => { const [h, k, a] = frontKnee.side === 'left' ? [24, 26, 28] : [23, 25, 27]; return p[h] && p[k] && p[a] && p[27] && p[28] ? Math.abs(p[27][0] - p[28][0]) / Math.max(1e-6, dist(p[h], p[k]) + dist(p[k], p[a])) : NaN; };
-  const near = frontKnee?.wide && !side && stance(user) < stance(coach) * STANCE; if (near) whole(STEP, stance(coach), stance(user), STANCE, 60);
+  const near = frontKnee?.wide && !side && stance(user) < stance(coach) * STANCE; if (near) whole(frontKnee.squat ? WHOLE.feet : STEP, stance(coach), stance(user), STANCE, 60);
   if (!side && !folding && twist == null) { // leaning to a side: the trunks in the picture
     const hers = leanOf(coach);
     if (Math.abs(hers) > LEANS) whole(WHOLE[hers > 0 ? 'leanLeft' : 'leanRight'], Math.abs(hers), leanOf(user) * Math.sign(hers), 1 / 3);

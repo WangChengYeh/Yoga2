@@ -15,7 +15,7 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 test('the template (built-in pack) reads, its file is plain JSON, and unknown keys like 說明 are ignored', () => {
   const text = JSON.stringify(template());
   const pack = readPack(text);
-  assert.equal(pack.courses.length, 7); assert.equal(pack.lessons.length, 20);  // 平衡與側伸課程: 樹式, 三角式; 地板課程: 貓牛式, 嬰兒式, 眼鏡蛇式, 下犬式 (issue 1464)
+  assert.equal(pack.courses.length, 7); assert.equal(pack.lessons.length, 21);  // 平衡與側伸課程: 樹式, 三角式; 地板課程: 貓牛式, 嬰兒式, 眼鏡蛇式, 下犬式 (issue 1464)
   assert.ok(template()['說明']);
   assert.deepEqual(readPack({ ...one(), notes: 'anything', lessons: [{ ...one().lessons[0], extra: 1 }] }).courses[0].lessons, ['mine-reach']);
 });
@@ -91,7 +91,7 @@ test('every held pose of the built-in pack can be seen: arms, twist or side bend
     if (written[lesson.id][Number(name.split('-').at(-1)) - 1].pose === 'stand') continue; // a hold on standing, at the end
     const m = lesson.motion((start + end) / 2);
     const arms = Math.max(Math.abs(m.left.arm - standing.left.arm), Math.abs(m.right.arm - standing.right.arm));
-    const front = arms > 30 * deg || Math.abs(m.twist || 0) > 20 * deg || Math.abs(m.lean || 0) > 10 * deg || (m.lunge?.wide && m.lunge.stride > 10 * deg) || Math.max(m.tree?.left || 0, m.tree?.right || 0) > .5;
+    const front = arms > 30 * deg || Math.abs(m.twist || 0) > 20 * deg || Math.abs(m.lean || 0) > 10 * deg || (m.lunge?.wide && m.lunge.stride > 10 * deg) || Math.max(m.sideSquat?.left || 0, m.sideSquat?.right || 0) > 10 * deg || Math.max(m.tree?.left || 0, m.tree?.right || 0) > .5;
     assert.ok(front || coachTurn(m) > SIDE_TURN / 2, `${lesson.id} (${name}) looks like standing from the front`);
   }
   assert.equal(coachTurn(standing), 0);
@@ -128,7 +128,7 @@ test('every pose holds for its 建議保持, each side once', async () => {
   assert.ok(ls.length >= 20);
   for (const l of ls) {
     const sides = {};
-    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 || m.twist > 0 || (m.lunge?.stride > .1 && m.lunge.front === 'left') ? 'left' : m.tree?.right || m.tilt < 0 || m.twist < 0 || (m.lunge?.stride > .1 && m.lunge.front === 'right') ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
+    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.sideSquat?.left || m.tilt > 0 || m.twist > 0 || (m.lunge?.stride > .1 && m.lunge.front === 'left') ? 'left' : m.tree?.right || m.sideSquat?.right || m.tilt < 0 || m.twist < 0 || (m.lunge?.stride > .1 && m.lunge.front === 'right') ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
     for (const [side, seconds] of Object.entries(sides)) assert.equal(Math.round(seconds), l.hold, `${l.name} ${side}`);
   }
 });

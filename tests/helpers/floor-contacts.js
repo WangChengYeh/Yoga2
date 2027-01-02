@@ -32,6 +32,7 @@ export const holdsRight = ({ heights: high }, over) => {
     const t = (from + to) / 2, m = l.motion(t), h = high(l.id, t); let rest = FLOOR[l.id] || both('ball', 'foot');
     if (m.tree?.left > .5) rest = rest.filter((p) => !p.startsWith('left')); if (m.tree?.right > .5) rest = rest.filter((p) => !p.startsWith('right'));
     if (m.lunge?.back) rest = rest.filter((p) => p !== `${m.lunge.front === 'left' ? 'right' : 'left'} foot`); // 弓箭步: the back heel is up
+    if (m.sideSquat?.toes > .5) rest = rest.filter((p) => p !== `${m.sideSquat.left ? 'right' : 'left'} ball`); // 側蹲式, all the way down: the straight leg is on its heel, the toes up
     for (const p of rest) if (h[p] > over) bad.push(`${l.id} ${t}s: ${p} ${h[p].toFixed(1)} cm over the mat`);
     for (const [p, y] of Object.entries(h)) if (y < -2.5) bad.push(`${l.id} ${t}s: ${p} ${(-y).toFixed(1)} cm into the mat`);
   }
