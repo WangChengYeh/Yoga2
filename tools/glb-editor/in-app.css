@@ -27,6 +27,7 @@ body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-botto
 .in-app #app-menu :is(button,select,input[type=search]){height:44px;font-size:15px}.in-app #app-menu :is(.wide,.compact){display:inline!important}
 .in-app #app-menu :is(#app-edit,#app-files)>button{width:100%;margin-bottom:8px;background:#1e262e;color:inherit;font-weight:400;justify-content:flex-start}.in-app #app-menu #delete:not(:disabled){color:#ffa69c}.in-app #app-menu :is(#app-edit,#app-files)>label{margin-bottom:8px}
 .in-app #tools{position:static;transform:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;padding:0;border:0;box-shadow:none;background:none;margin-bottom:14px}.in-app #tools button{background:#1e262e;padding:0 6px;font-size:14px}.in-app #tools button.on{background:#87efcc2b}
+.in-app #wireControls{position:static;transform:none;background:none;border:0;padding:0;margin-bottom:10px;gap:12px;color:inherit;font-size:15px}.in-app #wireControls input{flex:1;width:auto;min-width:0;height:44px}
 .in-app #app-menu :is(#objects,#settings){display:flex!important;padding:0;overflow:visible}.in-app #settings small{font-size:13px}.in-app #app-menu .row:has(#solo){flex-wrap:wrap;overflow:visible}
 .in-app #app-menu label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
 .in-app #app-menu label select{width:auto!important;flex:1;max-width:62%;min-width:0;background:#0f151b;border:1px solid #333f49;border-radius:8px}.in-app #app-menu label input[type=range]{flex:1;width:auto;max-width:62%;min-width:0;height:30px}.in-app #app-menu input[type=checkbox]{width:24px;height:24px}
@@ -45,7 +46,8 @@ body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-botto
 .in-app #fabric>:is(#fabricLabel,#photoBox,#inspect){grid-column:1/-1;max-width:none}
 .in-app #photoOpen{color:inherit;order:-1;grid-column:1/-1;background:#222b34}.in-app #fabricLabel{order:-2}.in-app #photoBox{order:-1;text-align:center}
 .in-app #photoCanvas{max-width:100%;max-height:120px}.in-app #photoHint{max-width:none;font-size:13px}.in-app #project{width:100%}
-.in-app :is(#projectControls label,#inspect label,#lassoSettings,#growControls label){display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.in-app #selectionDisplay{display:grid;padding:4px 2px;color:inherit}.in-app #selectionDisplay input[type=checkbox]{width:24px;height:24px}
+.in-app :is(#selectionDisplay label,#projectControls label,#inspect label,#lassoSettings,#growControls label){display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
 .in-app #regionbar input[type=range]{flex:1;width:auto;min-width:0;max-width:none;height:30px}
 .in-app #growControls input[type=number]{height:44px;font-size:16px}
 .in-app #regionbar #swatches [data-tint]{width:34px;height:34px}.in-app #anyColor{width:52px;height:44px}

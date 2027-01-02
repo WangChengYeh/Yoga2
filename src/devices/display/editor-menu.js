@@ -5,7 +5,7 @@ import { all, el, one } from './dom.js?v=0.21.33';
 
 /** The pages of the menu, and what lies on each: the editor's own pieces, by selector; a piece with a word is asked after its own word. */
 export const MENU = Object.freeze([
-  { id: 'look', text: '檢視', holds: ['#tools', '#settings'] },
+  { id: 'look', text: '檢視', holds: ['#tools', '#wireControls', '#settings'] },
   { id: 'edit', text: '編輯', holds: ['#targetLabel', '#move', '#delete', '#preview', '#anim'] },
   { id: 'parts', text: '物件', holds: ['#objects'] },
   { id: 'files', text: '檔案', holds: ['.open', '#png', 'label:has(#alpha)', '#runScript', '#help'] },
@@ -21,6 +21,7 @@ export function editorMenu(doc) {
   menu.setAttribute('aria-label', '更多工具'); tabs.setAttribute('role', 'tablist'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'app-menu');
   // A small screen hides the words of these in the editor's own style: each says what it is here.
   for (const [id, text] of Object.entries(NAMES)) { const b = el(doc, id); for (const s of all(b, 'span')) s.remove(); b.append(make('span', { textContent: text })); }
+  one(doc, '#regionbar').append(el(doc, 'selectionDisplay')); // how the marked part is shown comes after what is done with it: 「貼照片」 stays in sight
   one(doc, '.open span').textContent = '開啟模型'; // two pieces in the page: in English they would stand without a space
   const pieces = new Map(MENU.map(({ id, holds }) => [id, holds.map(what => one(doc.body, what))])); // all found before one is moved: 匯出透明背景 lies in the 場景 panel
   for (const { id, text } of MENU) {
