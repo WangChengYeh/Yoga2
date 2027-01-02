@@ -183,6 +183,8 @@ final class SelfTest {
         }
         let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
         record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
+        let editor = await js("return window.__yoga2LookEditor ? await window.__yoga2LookEditor() : null") as? [String: Any]
+        record("the look editor opens in this app, its coach comes out as a GLB, and it shuts (#3124)", editor?["ok"] as? Bool ?? false, editor ?? "no editor")
         // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
         let custom = await js("return window.__yoga2Custom ? window.__yoga2Custom() : null") as? [String: Any]
         record("no player-made outfits, pets or buildings in the app (#1650)", custom?["ok"] as? Bool ?? false, custom ?? "no report")

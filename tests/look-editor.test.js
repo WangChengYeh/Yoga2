@@ -55,6 +55,16 @@ test('issue 3124: the editor is the one in tools/glb-editor, runs from the site 
   assert.doesNotMatch(script, /^import [^\n]*gltf-validator/m, 'asked for only when a script of one’s own exports'); assert.match(script, /window\.glbEditor=\{/);
   for (const id of ['result', 'combine', 'export', 'pick', 'region', 'finish', 'photoOpen', 'project', 'uniform', 'smooth']) assert.ok(layout.includes(`id="${id}"`), id);
 });
+test('issue 3124: each app’s self-test opens the editor in its own web view: the coach comes out as a GLB, 執行腳本 only where it may be, nothing is put on', async () => {
+  const run = async ({ size = 2e5, has = () => false, scripts = false, editor = {} } = {}) => { const did = [], glb = new Uint8Array(size); glb.set([...'glTF'].map(c => c.charCodeAt(0)));
+    const e = createLookEditor({ url: './e/', scripts, document: { baseURI: 'http://x/' }, glb: async () => new ArrayBuffer(5), name: () => null, change: { use: async () => did.push('use') }, looks: { save: async () => did.push('save'), load: async () => null }, page: () => ({ box: { remove: () => did.push('gone') }, has, controls() {}, ready: Promise.resolve({ open: async () => {}, select() {}, notice() {}, glb: async () => glb.buffer, ...editor }) }) });
+    const r = await e.selfTest(); assert.equal(e.isOpen, false); assert.deepEqual(did, ['gone']); return r; };
+  const good = await run(); assert.equal(good.ok, true, JSON.stringify(good)); assert.equal((await run({ scripts: true, has: () => true })).ok, true);
+  assert.equal((await run({ size: 50 })).ok, false, 'an empty model'); assert.equal((await run({ has: () => true })).ok, false, 'a script tool in an app'); assert.equal((await run({ editor: { glb: async () => { throw Error('no'); } } })).ok, false);
+  assert.equal((await createLookEditor({ document: {} }).selfTest()).ok, false, 'no editor');
+  for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift', 'windows/Yoga2/SelfTest.cs', 'scripts/android-self-test.mjs']) assert.match(read(f), /await window\.__yoga2LookEditor\(\)/, f);
+});
+
 test('issue 3124: the web page and the apps have it, each with the editor\'s files and their address; 執行腳本 only the web page', () => {
   const build = read('scripts/build.mjs'), frame = read('src/devices/display/editor-frame.js');
   assert.match(read('index.html').slice(0, 1500), /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.match(build, /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.match(build, /for \(const file of EDITOR_FILES\) await cp\(/);

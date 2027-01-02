@@ -64,7 +64,7 @@ export function createLookEditor({ url = '', scripts = true, document = globalTh
         const made = page({ document, url: new URL(url, document.baseURI).href, net, scripts, onClose: close }); mine.box = made.box;
         const [editor, bytes] = await Promise.all([made.ready, glb()]); if (open !== mine) return false; // closed while it came
         await editor.open(bytes, { name: called(), limit: limit(), save: (blob, ending) => void saveAs(blob, ending) }); if (open !== mine) return false;
-        mine.editor = editor; made.controls({ putOn, exportIt, close }); editor.select('rect'); const note = hidden(); if (note) editor.notice(note, 7000);
+        mine.editor = editor; mine.has = made.has; made.controls({ putOn, exportIt, close }); editor.select('rect'); const note = hidden(); if (note) editor.notice(note, 7000);
         onRuntime('look-editor', { phase: 'open', code: base()?.id || 'own' }); return true;
       } catch (error) { if (open !== mine) return false; shut(); fail('open', error); tell('「造型編輯」沒有打開，網路好一點再試一次。'); return false; }
     },
@@ -80,5 +80,15 @@ export function createLookEditor({ url = '', scripts = true, document = globalTh
       catch (error) { fail('again', error); tell('改好的造型沒有穿上，請再試一次。'); return false; } finally { busy = false; }
     },
     close, putOn, exportIt,
+    /** Each app's self-test, in its own web view: it opens, the coach in it comes out as a GLB, it shuts. Nothing is put on or kept. */
+    async selfTest() {
+      const began = now(), steps = [], step = (name, ok, detail = '') => steps.push({ name, ok: Boolean(ok), detail: String(detail) });
+      try {
+        step('opens', await this.open()); const at = open;
+        if (at?.editor) { const bytes = new Uint8Array(await at.editor.glb()); step('the coach comes out as a GLB', bytes.length > 1e5 && String.fromCharCode(...bytes.slice(0, 4)) === 'glTF', `${bytes.length} bytes`); step('執行腳本 only where it may be', at.has('runScript') === scripts); }
+      } catch (error) { step('no error', false, error?.message); }
+      if (open) shut(); step('shuts', !open && !document.querySelector?.('#look-editor'));
+      return { ok: steps.length === 4 && steps.every(s => s.ok), steps, ms: Math.round(now() - began) };
+    },
   };
 }

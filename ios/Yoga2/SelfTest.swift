@@ -207,6 +207,8 @@ final class SelfTest {
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
         let level = await undisturbed { let r = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]; return (r?["ok"] as? Bool ?? false, r ?? "no levels") }
         record("level 1: show, lesson, back to the map", level.ok, level.detail)
+        let editor = await undisturbed { let r = await js("return window.__yoga2LookEditor ? await window.__yoga2LookEditor() : null") as? [String: Any]; return (r?["ok"] as? Bool ?? false, r ?? "no editor") }
+        record("the look editor opens in this app, its coach comes out as a GLB, and it shuts (#3124)", editor.ok, editor.detail)
         // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
         let custom = await js("return window.__yoga2Custom ? window.__yoga2Custom() : null") as? [String: Any]
         record("no player-made outfits, pets or buildings in the app (#1650)", custom?["ok"] as? Bool ?? false, custom ?? "no report")

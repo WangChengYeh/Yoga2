@@ -148,7 +148,7 @@ const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: (
 setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
 const custom = wired.custom; // the apps take nothing made for one player
-window.__yoga2Custom = wired.report;
+window.__yoga2Custom = wired.report; window.__yoga2LookEditor = () => lookEditor.selfTest(); // the apps' self-tests
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: () => freeNow() && !pause.reasons.length /* a question or the menu in the middle of a lesson is no free moment */, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 // 造型編輯 (flow/look-editor.js): the editor lies over the whole page: what is behind it stands still and is not drawn, and its microphone is shut.
