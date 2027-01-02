@@ -58,6 +58,7 @@ aside{width:312px}#export svg{width:16px}
 #apply,#cancelFix{flex:1}body.review #editbar,body.review #anim,body.review #objects,body.review #settings,body.review #tabs{pointer-events:none;opacity:.42}
 #stage:has(#anim:not([hidden])) #regionbar{top:170px}
 @media(max-height:600px){#regionbar{max-height:calc(100% - 130px);overflow:auto}#regionbar:has(#inspect:not([hidden])){top:8px;max-height:calc(100% - 16px)}}
+#selectionDisplay{padding:6px 2px;color:var(--dim);font-size:12px}#selectionDisplay label{display:flex;align-items:center;gap:6px}#selectionDisplay input[type=range]{width:95px}
 #lassoSettings{display:flex;align-items:center;gap:6px;padding:7px 2px;color:var(--dim);font-size:12px}#sensitivity{width:95px}#sensitivityValue{min-width:32px}#growControls{padding:6px 2px;font-size:12px;color:var(--dim)}#growControls input{width:95px}#growControls input[type=number]{width:60px}#growControls input[type=checkbox]{width:auto}#regionbar{width:270px;max-width:calc(100% - 24px)}#regionbar .row{flex-wrap:wrap}#selectionUndo{width:100%;margin-top:4px}</style><!-- Meshoptimizer decoder, Copyright (C) 2016-2024 Arseny Kapoulkine, distributed under the MIT license below. --></head>
 <body class="empty">
 <header><svg class="logo" viewBox="0 0 32 34"><path d="M16 2 30 10v14l-14 8L2 24V10Z M2 10l14 8 14-8M16 18v14M9 6l14 8v7"/></svg><strong>GLB Editor</strong><span class="divider compact loaded"></span><span id="file" class="muted cut compact loaded"></span><span class="spacer"></span>
@@ -72,9 +73,10 @@ aside{width:312px}#export svg{width:16px}
 <div id="regionbar" hidden>
  <div id="drawing" class="row"><button id="rect" data-i="region">框選</button><button id="circle">圓形</button><button id="grow">點選擴張</button><button id="free" data-i="lasso">套索</button><select id="combine" aria-label="選區模式"><option value="replace">重新選取</option><option value="add">加選</option><option value="subtract">減選</option></select></div>
  <div class="row"><span id="result" role="status"></span><span class="spacer"></span><button id="clearR">清除</button><button id="finish">完成</button></div>
+<div id="selectionDisplay" hidden><label><input id="outlineToggle" type="checkbox" checked> 顯示選區輪廓</label><label>不透明度 <input id="outlineOpacity" type="range" min="0" max="100" value="55"></label><label>線寬 <input id="outlineWidth" type="range" min="1" max="8" value="2"></label></div>
 <div id="lassoSettings" hidden><label for="sensitivity">顏色敏銳度</label><input id="sensitivity" type="range" min="1" max="100" value="65"><output id="sensitivityValue">65%</output></div><div id="growControls" hidden><label>每輪擴張 <input id="growSize" type="range" min="1" max="8192" value="64"></label><input id="growNumber" type="number" min="1" max="8192" value="64" aria-label="擴張像素"><output id="growValue">64 px</output><label>每點循環 <input id="growLoops" type="number" min="1" max="10" value="10"></label><label><input id="growConnected" type="checkbox">連通色塊</label><button id="selectionUndo">復原選區</button></div><div id="fabric"><div id="fabricLabel"></div><button id="uniform" class="primary" disabled>均勻填色</button><button id="smooth" class="border" disabled>均勻附近顏色</button><button id="preview" class="primary" disabled>取樣外圍顏色</button>
 <label id="targetLabel">編輯網格<select id="paintTarget"></select></label><input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" hidden>
-<button id="photoOpen" class="border">匯入照片取色</button>
+<button id="photoOpen" class="border">匯入照片</button>
 <div id="photoBox" hidden><canvas id="photoCanvas"></canvas><div id="photoHint"></div><button id="project" class="primary">照片貼到選區</button>
 <div id="projectControls" hidden>
 <label>縮放 <input id="pScale" type="range" min="25" max="300" value="100"></label>
