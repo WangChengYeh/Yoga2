@@ -3,6 +3,7 @@ import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toldToSay } from '../src/devices/mic/echo.js';
+import { AGAIN, NO_WORDS_MS } from '../src/devices/mic/listener.js';
 import { VoiceSession, isNoise } from '../src/coach/talk/voice-session.js';
 
 // A sentence the browser says: it starts, then ends (an end with no start was never said, #1482).
@@ -516,4 +517,11 @@ test('issue 2641: her own words are on her lips (「頭暈就先停一下」) an
  const { hurts } = await import('../src/coach/talk/voice-intents.js'), h = harness({ cries: hurts }); h.session.enable(); const r = h.instances[0];
  const line = text => { h.session.speak(text, { kind: 'guidance' }); h.utterances.at(-1).onstart(); };
  line('頭暈就先停一下，停在這裡。'); r.result('頭暈就先停一下'); r.result('停在這裡'); assert.deepEqual(h.texts, []); r.result('頭暈', .9, false); assert.deepEqual(h.texts, [], 'half-heard: not yet'); r.result('頭暈'); assert.deepEqual(h.texts, ['頭暈']); h.session.stop();
+});
+
+test('issue 2860: somebody is heard, no word comes and the recogniser never ends it (Google on a Pixel 7, beside a song): after 6 s it is over, and all goes on',()=>{
+  const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});h.session.enable();const r=h.instances[0];
+  r.onspeechstart();assert.deepEqual(events,['start']);h.run(NO_WORDS_MS);assert.equal(r.aborted,true);assert.match(h.replies.at(-1),/聽清楚/);h.run(SPEECH_SETTLE_MS);said(h.utterances.at(-1));assert.equal(events.at(-1),'end');h.run(AGAIN);assert.ok(h.instances.length>1,'it listens again');
+  // Words came: nothing is cut off, however long the sentence is.
+  const next=h.instances.at(-1),replies=h.replies.length;next.onspeechstart();next.result('我想',.9,false);h.run(NO_WORDS_MS);assert.equal(next.aborted,false);assert.equal(h.replies.length,replies);h.session.stop();
 });
