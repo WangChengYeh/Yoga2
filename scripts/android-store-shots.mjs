@@ -42,6 +42,8 @@ const OFF = `{const s=new Map(),of=t=>s.get(t)??s.set(t,new Map([['yoga2.languag
 await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `${OFF}(()=>{${GUARD}})()` });
 await send('Emulation.setDeviceMetricsOverride', { ...PAGE, deviceScaleFactor: across / PAGE.width, mobile: true, scale: across / PAGE.width / dots }); await send('Page.reload'); await sleep(3000);
 await need(`return L&&$('loading').hidden`, 120, 'still loading after 2 minutes'); await sleep(3000);
+// The coach as she is: no blue rings on her feet, no yellow on her muscles (「受力點和肌肉」; the page's storage is its own here, so the phone's switch stays).
+await js(`if($('body-marks-toggle').checked)$('body-marks-toggle').click();return 1`); if (await js(`return $('body-marks-toggle').checked`)) stop('「受力點和肌肉」 stays on');
 const version = await js(`return $('app-version')?.textContent||''`); console.log(version.trim());
 /** The top of the phone's own picture, as wide as the screen; made smaller to 1080×1920 on a phone with more points. */
 const snap = name => { const raw = run(['exec-out', 'screencap', '-p']), file = join(OUT, `${name}.png`); writeFileSync(file, raw); const cut = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-vf', `crop=${across}:${tall}:0:0,scale=${WIDE}:${HIGH}:flags=lanczos`, '-pix_fmt', 'rgb24', file], { input: raw }); if (cut.status) stop(`ffmpeg: ${cut.stderr}`); console.log(name); };
