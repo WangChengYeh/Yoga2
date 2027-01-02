@@ -29,6 +29,8 @@ export function looks({ THREE, group, low, put, ticks }) {
   };
   const made = new Map();
   return {
+    /** Draw a procedural CanvasTexture in code (null in headless Node checks). */
+    canvas,
     /**
      * A sky all round: blue above, light at the horizon, clouds that drift; evening (0…1, or set later with evening(k)) turns
      * it orange and pink like the beach's end. → { mesh, evening(k) }. Use done({ sky }) for the colour behind as well.

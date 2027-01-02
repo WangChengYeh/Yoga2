@@ -44,7 +44,7 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 
 ### 每首歌有自己的背景（`backdrop`）
 
-每首新歌都必須在 `src/shows/nightclub.js` 宣告自己的 `backdrop`（對應 `src/venues/nightclub/backdrops.js` 的獨立舞台布景與燈色），而且**照歌切換、不跟著段落內換舞步跳動**；派對模式、App MV 模式與 `scripts/render-dance-mv.mjs` 全部共用同一份 `backdrop` 欄位（客製歌與無歌舞步依 `STYLE_BACKDROP` 對應最接近的背景）。所有背景物件共用舞台、地板與四盞燈（不額外加燈）、放在教練後方通過 `seen()` 鏡頭防遮擋檢查，並透過 `tests/nightclub-backdrops.test.js` 強制驗證。
+每首新歌都必須在 `src/shows/nightclub.js` 宣告自己的 `backdrop`（對應 `src/venues/nightclub.js` 的獨立舞台布景與燈色），而且**照歌切換、不跟著段落內換舞步跳動**；派對模式、App MV 模式與 `scripts/render-dance-mv.mjs` 全部共用同一份 `backdrop` 欄位（客製歌與無歌舞步依 `STYLE_BACKDROP` 對應最接近的背景）。所有背景物件共用舞台、地板與四盞燈（不額外加燈）、放在教練後方通過 `seen()` 鏡頭防遮擋檢查，並透過 `tests/nightclub-backdrops.test.js` 強制驗證。
 
 ---
 
