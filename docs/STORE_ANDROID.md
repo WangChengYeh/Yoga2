@@ -106,6 +106,9 @@
 2. 上傳金鑰：`keytool -genkeypair -v -keystore ~/Documents/Claude/keys/yoga2-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`（密碼自己輸入、自己保存，不進 repo）。
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
+   - 目標年齡只選 13–15、16–17、18 以上（ChengYeh 2027-01-02：「要提升到13+」）。
+   - 內容分級是照問卷算的，不能自己選：有「01 花瓣胸貼」（胸貼加丁字褲）的換裝，性和裸露的題目照實答有。
+   - 分級高不代表可以放：Google 的[性內容規定](https://support.google.com/googleplay/android-developer/answer/9878810)不收穿得很少又帶性暗示的畫面，動畫也算。商店截圖和說明不放這套造型。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
 6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
 
