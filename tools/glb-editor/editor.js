@@ -1,4 +1,5 @@
 import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
+import {faceTexels} from './face-selection.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -1156,41 +1157,29 @@ trace.addEventListener('pointerdown',e=>{
  loadTextile();
  const x=Math.min(width-1,Math.max(0,Math.floor(hit.uv.x*width))),y=Math.min(width-1,Math.max(0,Math.floor(hit.uv.y*width)));
  const change={added:[],removed:[]};let addedTotal=0;
- // Clicking an already selected triangle removes that triangle's selected texels.
- // Shift and the add mode continue to grow the selection.
- if(clothSelection.has(y*width+x)&&!e.shiftKey&&!e.altKey&&id('combine').value==='replace'&&!id('growConnected').checked){
+ // Default clicks affect only the face actually hit. Connected color
+ // selection is an explicit opt-in and always starts at the pointer.
+ if(!id('growConnected').checked){
   const uv=hit.object.geometry.attributes.uv;
-  const [A,B,C]=[hit.face.a,hit.face.b,hit.face.c].map(i=>[uv.getX(i)*width,uv.getY(i)*width]);
-  const den=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);
-  if(Math.abs(den)>1e-8){
-   const x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0]))),x1=Math.min(width-1,Math.ceil(Math.max(A[0],B[0],C[0])));
-   const y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1]))),y1=Math.min(width-1,Math.ceil(Math.max(A[1],B[1],C[1])));
-   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
-    const p=j*width+i;if(!clothSelection.has(p))continue;
-    const b=((i-A[0])*(C[1]-A[1])-(j-A[1])*(C[0]-A[0]))/den;
-    const c=((j-A[1])*(B[0]-A[0])-(i-A[0])*(B[1]-A[1]))/den;
-    if(b>=-1e-6&&c>=-1e-6&&b+c<=1.000001){clothSelection.delete(p);change.removed.push(p)}
-   }
+  const vertices=[hit.face.a,hit.face.b,hit.face.c].map(i=>[uv.getX(i),uv.getY(i)]);
+  const pixels=faceTexels(vertices,width,[hit.uv.x,hit.uv.y]);
+  const mode=id('combine').value;
+  const remove=e.altKey||mode==='subtract'||
+   (!e.shiftKey&&mode==='replace'&&pixels.length>0&&pixels.every(p=>clothSelection.has(p)));
+  for(const p of pixels){
+   if(remove){if(clothSelection.delete(p))change.removed.push(p)}
+   else if(!clothSelection.has(p)){clothSelection.add(p);change.added.push(p)}
   }
-  selectionHistory.push(change);updateRegionUI();dirty=true;return;
+  if(change.added.length||change.removed.length){
+   selectionHistory.push(change);
+   if(selectionHistory.length>200)selectionHistory.shift();
+   updateRegionUI();dirty=true;
+  }
+  return;
  }
-
- const connected=id('growConnected').checked, radius=connected?width*2:+id('growSize').value;
- for(let iteration=0;iteration<(connected?1:Math.max(1,Math.min(10,Math.floor(+id('growLoops').value||10))));iteration++){
- let seed=y*width+x;
- // Advance from the closest selected texel toward the clicked point.
- if(!connected&&clothSelection.size&&!clothSelection.has(seed)&&!e.altKey&&id('combine').value!=='subtract'){
-  let nearest=-1,best=Infinity;
-  for(const p of clothSelection){
-   const d=(p%width-x)**2+(Math.floor(p/width)-y)**2;
-   if(d<best){best=d;nearest=p}
-  }
-  if(nearest>=0&&best>0){
-   const nx=nearest%width,ny=Math.floor(nearest/width),step=Math.min(1,radius/Math.sqrt(best));
-   const cx=Math.round(nx+(x-nx)*step),cy=Math.round(ny+(y-ny)*step);
-   seed=cy*width+cx;
-  }
- }
+ const connected=true,radius=width*2;
+ for(let iteration=0;iteration<1;iteration++){
+ const seed=y*width+x;
  const type=cloth.map[seed];if(!type)return;
  const ref=cloth.rgba[seed],limit=180*(1-(+id('sensitivity').value-1)/99)+3;
  const seen=new Uint8Array(width*width);
@@ -1232,14 +1221,6 @@ function undoSelection(){
  notice('已復原上一次點選擴張');return true;
 }
 on('selectionUndo',()=>undoSelection());
-function updateGrowSize(value){
- const n=Math.max(1,Math.min(8192,Math.round(Number(value)||1)));
- id('growSize').value=id('growNumber').value=n;
- id('growValue').textContent=n+' px';
-}
-id('growSize').oninput=e=>updateGrowSize(e.target.value);
-id('growNumber').onchange=e=>updateGrowSize(e.target.value);
-
 // A script selects UVs on the target mesh. The original geometry and UV
 // attributes are retained by writeGLB; only the base-color texture is edited.
 function selectScriptUV({material,polygon}){

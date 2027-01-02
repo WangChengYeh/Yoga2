@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 test('template contains the offline editor controls',async()=>{
  const html=await readFile(new URL('./layout.html',import.meta.url),'utf8');
- for(const id of ['choose','export','grow','sensitivity','growLoops','selectionUndo','photoFile','project','uniform'])
+ for(const id of ['choose','export','grow','sensitivity','growConnected','selectionUndo','photoFile','project','uniform'])
   assert.ok(html.includes(`id="${id}"`),id);
  assert.ok(html.includes('/*APP*/'));
 });
