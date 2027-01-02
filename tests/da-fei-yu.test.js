@@ -50,7 +50,7 @@ test('issue 3038: 大肥魚 stands centred and both hands can open, point and cl
   }
 });
 
-test('大肥魚 blinks both eyes without disturbing speech or the rest of her skin', async () => {
+test('issue 3128: 大肥魚 blinks both eyes without disturbing speech or the rest of her skin', async () => {
   const model = await loadCharacter('public/coaches/da-fei-yu.glb');
   let face;
   model.traverse((mesh) => { if (mesh.material?.name === 'front') face = mesh; });
@@ -79,7 +79,7 @@ test('大肥魚 blinks both eyes without disturbing speech or the rest of her sk
   assert.deepEqual(weights, initial);
 });
 
-test('blink ignores coaches that have only speech controls', () => {
+test('issue 3128: blink ignores coaches that have only speech controls', () => {
   const mesh = new THREE.Mesh();
   mesh.morphTargetDictionary = { mouthOpen: 0 };
   mesh.morphTargetInfluences = [.4];

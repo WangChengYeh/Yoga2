@@ -16,6 +16,15 @@ Texture editing requires UV coordinates and an embedded base-color texture or a 
 
 `editor.js` contains the viewer, selection, texture editing and GLB export logic. `layout.html` contains the interface and styles. `build.mjs` bundles the editor into a portable HTML file. Generated files and installed dependencies are excluded from Git. Do not commit personal GLBs, photos, or generated private textures.
 
+## In the app
+
+The web page's Cosplay hall opens this same editor as 「造型編輯」 (`src/flow/look-editor.js`): it loads `layout.html`, `editor.js` and
+the files it imports straight from this directory, with the page's own copy of Three.js, so no build is needed and a merged
+change reaches the page. Keep the `/*APP*/` script line, the Content-Security-Policy tag and the element ids in `layout.html`:
+the page relies on them (`tests/look-editor.test.js`). `window.glbEditor`, at the end of `editor.js`, is the only way in and out;
+`in-app.css` hides what belongs to a model of one's own and lays the tools out for a finger. A new word a person sees there needs
+its English in `src/devices/language/en/editor.js`.
+
 ## Verify
 
 From `tools/glb-editor`:

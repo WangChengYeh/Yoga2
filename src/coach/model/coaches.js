@@ -2,8 +2,8 @@
 // (scripts/coach/figure.mjs) and its GLB, both in public/coaches/; no file: Luna, who is always here; ready false: still
 // being made. was: the name before, under which a phone may still keep it. sha: the start of the file's SHA-256: the address carries it, so a phone downloads it once, not at every
 // version. Every GLB here was seen and agreed to by the person first (coaches/README.md).
-import { versioned } from '../../versioned.js?v=0.21.31';
-import { shared } from '../../show-kit/shared.js?v=0.21.31';
+import { versioned } from '../../versioned.js?v=0.21.32';
+import { shared } from '../../show-kit/shared.js?v=0.21.32';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'ab39a7a3241a', bytes: 6187628 }),
@@ -21,10 +21,13 @@ export const SPORTY = Object.freeze({ id: 'sporty', file: 'luna-sporty.jpg', sha
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));
 /** A coach in clothes of the person's own (flow/my-outfit.js) is kept under the coach's name and this. */
 export const MINE = '・我的造型';
+/** One edited in 「造型編輯」 (flow/look-editor.js): under the coach's name and this. */
+export const EDITED = '・造型編輯';
+export const isEdited = name => String(name || '').endsWith(EDITED);
 /** Which of them is the coach now: by the name the GLB was kept under; null: the person's own file. */
 export const coachNow = name => (name ? COACHES.find(c => c.file && (c.name === name || c.was === name)) || null : COACHES[0]);
 /** The coach one in clothes of the person's own was made of, or null. */
-export const coachUnder = name => (String(name || '').endsWith(MINE) ? COACHES.find(c => c.name === String(name).slice(0, -MINE.length)) || null : null);
+export const coachUnder = name => { const of = [MINE, EDITED].find(end => String(name || '').endsWith(end)); return (of && COACHES.find(c => c.name === String(name).slice(0, -of.length))) || null; };
 // What the coach is called in what is said and written: the greeting said 「我是 Luna」 with 阿橘 on the mat. The person's
 // own GLB has only a file's name: that is 教練.
 const now = shared('coach', () => ({ called: COACHES[0].name })); // a show's signs ask it too

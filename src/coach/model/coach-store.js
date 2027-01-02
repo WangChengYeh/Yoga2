@@ -10,11 +10,12 @@ export async function glbBytes(glb) {
   if (ArrayBuffer.isView(glb)) return glb.byteOffset === 0 && glb.byteLength === glb.buffer.byteLength ? glb.buffer : glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength);
   throw new Error('GLB 請使用 30 MB 以內的完整模型檔。');
 }
-export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
+/** db: another place of the same kind: the look edited last (flow/look-editor.js). */
+export function createCoachStore({ indexedDB = globalThis.indexedDB, db: place = DB } = {}) {
   let db = null;
   const open = () => db ||= new Promise((resolve, reject) => {
     if (!indexedDB) return reject(new Error('這個瀏覽器不能保存模型。'));
-    const request = indexedDB.open(DB, 1);
+    const request = indexedDB.open(place, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('無法開啟模型儲存。'));
