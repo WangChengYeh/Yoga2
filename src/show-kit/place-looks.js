@@ -66,6 +66,11 @@ export function looks({ THREE, group, low, put, ticks }) {
      * in place of a colour.
      */
     texture(kind, color, { second, repeat = [1, 1], roughness = .8, ...look } = {}) {
+      if (typeof kind === 'function') {
+        const map = canvas(low ? 256 : 512, low ? 256 : 512, (g, w, h) => kind(g, w, h, color, second)); map?.repeat.set(...repeat);
+        const extra = look.emissive && map && !look.emissiveMap ? { emissiveMap: map } : {};
+        return new THREE.MeshStandardMaterial(map ? { map, roughness, ...look, ...extra } : { color, roughness, ...look });
+      }
       const key = JSON.stringify([kind, color, second, repeat, roughness, look]); if (made.has(key)) return made.get(key);
       const map = canvas(low ? 256 : 512, low ? 256 : 512, (g, w, h) => (GRAIN[kind] || GRAIN.sand)(g, w, h, color, second)); map?.repeat.set(...repeat);
       const material = new THREE.MeshStandardMaterial(map ? { map, roughness, ...look } : { color, roughness, ...look }); made.set(key, material); return material;

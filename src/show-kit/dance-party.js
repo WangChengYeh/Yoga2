@@ -21,6 +21,11 @@ const DEFAULT_SETS = Object.freeze([
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
 const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang']);
+export const STYLE_BACKDROP = Object.freeze({
+  diva: 'neon', sweet: 'candy', kpop: 'moonlight', hiphop: 'street', waack: 'disco', latin: 'tropical',
+  club: 'ice', dunhuang: 'dunhuang', happy: 'rooftop', arms: 'funk', spin: 'tropical', strikeout: 'street', hit: 'disco', homerun: 'rooftop',
+});
+export const backdropOf = (song, style) => song?.backdrop || STYLE_BACKDROP[song?.style || style] || 'neon';
 const TITLE = 2.6, OUT = .5; // the MV mode: seconds a song's name stands as it begins; seconds the picture goes dark before the next
 const cut = t => (t.length > 14 ? `${t.slice(0, 14)}…` : t);
 
@@ -476,7 +481,8 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           }
           if (switched || playingKey === '') syncAudio(song, style, trackT, game);
           const mv = moveAt(activeStyle, TRACK_SECONDS, trackT % TRACK_SECONDS);
-          things.update?.(second, { style: activeStyle, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat, mv: true });
+          const activeBackdrop = backdropOf(song, style);
+          things.update?.(second, { style: activeStyle, backdrop: activeBackdrop, track: game.track, trackT, styleIndex: game.styleIndex, move: mv.name, songBeat, mv: true });
           const lyricEntry = song?.lyrics?.find(([a, b]) => trackT >= a && trackT < b) || null;
           const lyric = lyricEntry?.[2] || '';
           const singing = Boolean(lyricEntry && !game.ended);
@@ -496,7 +502,7 @@ export function danceParty({ id, venue, name, minutes = 10, sets = DEFAULT_SETS,
           });
           if (shotNow !== at + shot.shot) { shotNow = at + shot.shot; game.forward(); }
           const view = { ...shot.camera, shot: shotNow, song: at }; // what the person turned lasts as long as the shot, how near they went as long as the song (coach/show/player.js)
-          const venueState = { t: trackT, mv: true, dance: activeStyle, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
+          const venueState = { t: trackT, mv: true, dance: activeStyle, backdrop: activeBackdrop, has: () => false, meter: () => 0, mood: 'joy', part: song ? trackT / song.duration : (game.elapsed % TRACK_SECONDS) / TRACK_SECONDS };
           if (game.mv) { // the words alone; the song's name is the panel's (level-panel.js), as it begins
             if (sceneNow !== `${game.track}${game.scene}`) { sceneNow = `${game.track}${game.scene}`; game.redraw(); }
             return { camera: view, caption: lyric || (game.scene === 'on' ? `♪ ${label}` : ''), banner: '', venue: venueState };

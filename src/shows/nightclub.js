@@ -4,7 +4,7 @@ import { danceParty } from '../show-kit/dance-party.js?v=0.21.32';
 
 const SONGS = Object.freeze([
   {
-    id: 'neon-heartbeat', title: '霓虹心跳', file: 'neon-heartbeat.mp3', style: 'diva',
+    id: 'neon-heartbeat', title: '霓虹心跳', file: 'neon-heartbeat.mp3', style: 'diva', backdrop: 'neon',
     bpm: 123.99, phase: .040, duration: 84.29,
     keyPoses: [
       ['intro-sway', 4.1], ['diva-hip-turn', 14.5], ['stage-pivot', 20.2], ['waack-build', 26.8],
@@ -54,7 +54,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'sugar-wink', title: '甜心眨眼', file: 'sugar-wink.mp3', style: 'sweet',
+    id: 'sugar-wink', title: '甜心眨眼', file: 'sugar-wink.mp3', style: 'sweet', backdrop: 'candy',
     bpm: 118.00, phase: .085, duration: 80.26,
     keyPoses: [
       ['intro-heart', 4.1], ['sweet-step', 16.2], ['knee-build', 27.6], ['wink-freeze', 31.75],
@@ -107,7 +107,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'moonlight-blossom', title: '花影霓裳', file: 'moonlight-blossom.mp3', style: 'kpop',
+    id: 'moonlight-blossom', title: '花影霓裳', file: 'moonlight-blossom.mp3', style: 'kpop', backdrop: 'moonlight',
     bpm: 114.01, phase: .088, duration: 82.25,
     keyPoses: [
       ['intro-bloom', 4.2], ['fan-pivot', 16.3], ['starlight-build', 27.1], ['bloom-freeze', 30.85],
@@ -158,7 +158,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'street-crown', title: '街頭女王', file: 'street-crown.mp3', style: 'hiphop',
+    id: 'street-crown', title: '街頭女王', file: 'street-crown.mp3', style: 'hiphop', backdrop: 'street',
     bpm: 98.98, phase: .101, duration: 82.18,
     keyPoses: [
       ['low-intro', 4.9], ['shoulder-pop', 16.1], ['bass-build', 25.8], ['beat-drop-freeze', 30.4],
@@ -210,7 +210,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'disco-flash', title: '霓虹迪斯可', file: 'disco-flash.mp3', style: 'waack',
+    id: 'disco-flash', title: '霓虹迪斯可', file: 'disco-flash.mp3', style: 'waack', backdrop: 'disco',
     bpm: 126.02, phase: .060, duration: 81.62,
     keyPoses: [
       ['point-intro', 4.0], ['retro-bend', 15.9], ['overhead-whip', 26.8], ['flash-freeze', 30.65],
@@ -261,7 +261,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'tropic-sway', title: '熱帶搖擺', file: 'tropic-sway.mp3', style: 'latin',
+    id: 'tropic-sway', title: '熱帶搖擺', file: 'tropic-sway.mp3', style: 'latin', backdrop: 'tropical',
     bpm: 105.00, phase: .071, duration: 83.62,
     keyPoses: [
       ['breeze-intro', 4.2], ['latin-hip', 15.1], ['figure-eight-spin', 24.7], ['latin-freeze', 28.3],
@@ -313,7 +313,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'city-flow', title: 'City Flow', file: 'city-flow.mp3', lang: 'en', style: 'kpop',
+    id: 'city-flow', title: 'City Flow', file: 'city-flow.mp3', lang: 'en', style: 'kpop', backdrop: 'rooftop',
     bpm: 120.2, phase: .175, duration: 80.23,
     keyPoses: [
       ['sunrise-intro', 4.0], ['city-stride', 16.0], ['stretch-build', 28.0], ['hands-high-freeze', 33.4],
@@ -361,7 +361,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'neon-groove', title: 'Neon Groove', file: 'neon-groove.mp3', lang: 'en', style: 'waack',
+    id: 'neon-groove', title: 'Neon Groove', file: 'neon-groove.mp3', lang: 'en', style: 'waack', backdrop: 'funk',
     bpm: 124, phase: .057, duration: 88.39,
     keyPoses: [
       ['neon-intro', 4.2], ['mirror-step', 16.1], ['hands-up-build', 28.1], ['groove-freeze', 33.6],
@@ -408,7 +408,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'ice-drop', title: '冰點控場', file: 'ice-drop.mp3', style: 'club',
+    id: 'ice-drop', title: '冰點控場', file: 'ice-drop.mp3', style: 'club', backdrop: 'ice',
     bpm: 128.00, phase: .430, duration: 82.61,
     keyPoses: [
       ['dj-intro', 4.0], ['bounce-lock', 14.5], ['chop-build', 24.5], ['ice-freeze', 30.2],
@@ -421,8 +421,8 @@ const SONGS = Object.freeze([
       { start: 21.5, end: 29.5, style: 'hiphop', beatOff: 4 },
       { start: 29.5, end: 31.0, style: 'club', freezeBeat: 10 },
       { start: 31.0, end: 43.0, style: 'club', beatOff: 12 },
-      { start: 43.0, end: 52.4, style: 'club', beatOff: 20 },
-      { start: 52.4, end: 60.0, style: 'club', beatOff: 16 },
+      { start: 43.0, end: 52.4, style: 'club', beatOff: 16 },
+      { start: 52.4, end: 60.0, style: 'club', beatOff: 8 },
       { start: 60.0, end: 68.2, style: 'club', beatOff: 24 },
       { start: 68.2, end: 69.6, style: 'club', freezeBeat: 18 },
       { start: 69.6, end: 80.2, style: 'club', beatOff: 28 },
@@ -435,7 +435,8 @@ const SONGS = Object.freeze([
       [12.5, 15.8, '雙手架起，氣場全釋放'],
       [15.9, 19.2, '不說廢話，眼神鎖定你'],
       [19.4, 22.8, '每個重拍，精準不偏離'],
-      [22.9, 26.1, '心跳跟著低音往下沉'],
+      [22.9, 24.6, '心跳跟著低音往下沉'],
+      [24.6, 26.1, '節奏緊扣，別移開眼神'],
       [26.2, 28.4, '雙肩卡點，全場屏住氣'],
       [28.5, 30.2, 'Three, two, one— Drop the beat!'],
       [30.3, 33.8, '踩重拍，劈個手，冷酷控全場'],
@@ -448,7 +449,8 @@ const SONGS = Object.freeze([
       [51.3, 52.8, 'Hands up! 跟我炸翻全場！'],
       [60.0, 61.2, 'Hey!'],
       [61.2, 67.5, 'Drop the beat, hit the beat!'],
-      [67.6, 70.4, '肩震卡點，定格停一拍！'],
+      [67.6, 69.1, '肩震卡點，定格停一拍！'],
+      [69.1, 70.4, '全場舉起手！'],
       [70.5, 73.2, '踩重拍，劈個手，冷酷控全場'],
       [73.3, 76.2, '低音炸，震個肩，目光全指向'],
       [76.3, 79.1, '冰點控場，點燃整片夜'],
@@ -456,7 +458,7 @@ const SONGS = Object.freeze([
     ],
   },
   {
-    id: 'dunhuang-lotus', title: '敦煌飛天', file: 'dunhuang-lotus.mp3', style: 'dunhuang',
+    id: 'dunhuang-lotus', title: '敦煌飛天', file: 'dunhuang-lotus.mp3', style: 'dunhuang', backdrop: 'dunhuang',
     bpm: 85.00, phase: .250, duration: 82.13,
     keyPoses: [
       ['lotus-intro', 5.5], ['s-curve-verse', 14.0], ['cloud-sweep', 22.0], ['pre-chorus-rise', 27.6], ['palm-freeze', 30.2],
@@ -468,8 +470,8 @@ const SONGS = Object.freeze([
       { start: 10.0, end: 25.6, style: 'dunhuang', beatOff: 8 },
       { start: 25.6, end: 29.6, style: 'dunhuang', beatOff: 12 },
       { start: 29.6, end: 31.3, style: 'dunhuang', freezeBeat: 10 },
-      { start: 31.3, end: 42.7, style: 'dunhuang', beatOff: 4 },
-      { start: 42.7, end: 46.5, style: 'dunhuang', beatOff: 16 },
+      { start: 31.3, end: 42.7, style: 'dunhuang', beatOff: 0 },
+      { start: 42.7, end: 46.5, style: 'dunhuang', beatOff: 12 },
       { start: 46.5, end: 48.2, style: 'dunhuang', freezeBeat: 14 },
       { start: 48.2, end: 59.8, style: 'dunhuang', beatOff: 20 },
       { start: 59.8, end: 61.6, style: 'dunhuang', freezeBeat: 19 },
@@ -484,7 +486,8 @@ const SONGS = Object.freeze([
       [13.6, 17.3, '衣袖輕揚，雲手畫半圓'],
       [18.6, 22.1, '三道彎裡，藏著千百年'],
       [22.2, 25.6, '指尖微翹，喚醒古絲弦'],
-      [25.7, 28.6, '長笛吹過大漠的星海'],
+      [25.6, 27.2, '長笛吹過大漠的星海'],
+      [27.2, 28.7, '琵琶一聲，風沙靜下來'],
       [28.7, 31.4, '舉手合掌，定格這一拍'],
       [31.5, 34.2, '飛天起舞，雲袖繞星河'],
       [34.3, 36.8, '光影交錯，壁畫正復活'],
@@ -512,15 +515,18 @@ export default danceParty({
   minutes: 10,
   songs: SONGS,
   camera: { room: { side: 3.05, front: 3.95 } }, // room: inside the tables (venues/nightclub.js: their tops begin 3.3 m out)
-  // Glowing stage halo ring under her feet shifting color with each song/dance style, plus Dunhuang-only 3D flowing Apsara silk ribbons & golden lotus mandala backdrop.
+  // Glowing stage halo ring under her feet shifting color with each song backdrop, plus Dunhuang-only 3D flowing Apsara silk ribbons & golden lotus mandala backdrop.
   props({ THREE, group, where }) {
-    const colors = [0xff3ba7, 0xff85c0, 0xb85cff, 0x1ce8ff, 0xffcf5c, 0xff6b6b, 0x5cf2ff, 0xffb84d];
-    const ringMat = new THREE.MeshStandardMaterial({ color: colors[0], emissive: colors[0], emissiveIntensity: 1.35, roughness: .2 });
+    const BACKDROP_RING = {
+      neon: 0xff3ba7, candy: 0xff85c0, moonlight: 0xb88cff, street: 0xff8833, disco: 0xffcf5c,
+      tropical: 0xff6b57, rooftop: 0x5cc8ff, funk: 0x39ff88, ice: 0x5cf2ff, dunhuang: 0xffb84d,
+    };
+    const ringMat = new THREE.MeshStandardMaterial({ color: BACKDROP_RING.neon, emissive: BACKDROP_RING.neon, emissiveIntensity: 1.35, roughness: .2 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .034, 10, 36), ringMat);
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
 
-    // Dunhuang Apsara stage props (visible strictly during `dunhuang` style): twin 3D flowing silk ribbons + rotating golden lotus mandala nimbus + outer cinnabar floor lotus ring.
+    // Dunhuang Apsara stage props (visible strictly during `dunhuang` backdrop): twin 3D flowing silk ribbons + rotating golden lotus mandala nimbus + outer cinnabar floor lotus ring.
     const dhGroup = new THREE.Group(); dhGroup.visible = false; group.add(dhGroup);
     const outerLotus = new THREE.Mesh(new THREE.TorusGeometry(1.06, .022, 8, 48), new THREE.MeshStandardMaterial({ color: 0xff7a2f, emissive: 0xe85a24, emissiveIntensity: 1.15, roughness: .25 }));
     outerLotus.rotation.x = Math.PI / 2; dhGroup.add(outerLotus);
@@ -547,7 +553,7 @@ export default danceParty({
       mandala.add(petal);
     }
 
-    // Twin 3D Flowing Apsara Silk Ribbons anchored to her Left & Right hands, trailing gracefully outward & behind in continuous S-waves.
+    // Twin 3D Flowing Apsara Silk Ribbons anchored directly on LeftHand & RightHand palm bones in the dancer's own shoulder frame, wrapping cleanly outside arms & torso with zero crossing during turns.
     const SEG = 26;
     const makeRibbon = (color, emissive) => {
       const geo = new THREE.BufferGeometry();
@@ -563,31 +569,56 @@ export default danceParty({
     };
     const leftRibbon = makeRibbon(0xff8433, 0xffa83d);
     const rightRibbon = makeRibbon(0xffd05c, 0xffa834);
-    const updateRibbon = (rib, hand, hips, sign, t, phase) => {
+    const updateRibbon = (rib, hand, hips, lx, lz, sign, t, phase) => {
       const arr = rib.pos;
+      const sideX = sign * lx, sideZ = sign * lz; // dancer-local outward left (+1) / right (-1)
+      const backX = lz, backZ = -lx;              // dancer-local backward (-forward)
+      // When a hand crosses in front of her chest toward the opposite side, bow outward slightly forward first so the ribbon wraps around the outside of her body instead of cutting through her torso.
+      const handOut = (hand.x - hips.x) * sideX + (hand.z - hips.z) * sideZ;
+      const handFwd = (hand.x - hips.x) * (-backX) + (hand.z - hips.z) * (-backZ);
+      const crossed = Math.max(0, .18 - handOut) * (handFwd > -.05 ? 1 : 0);
       for (let i = 0; i <= SEG; i++) {
         const s = i / SEG;
-        const wave = Math.sin(s * 5.2 - t * 4.4 + phase);
-        const wave2 = Math.cos(s * 3.1 - t * 2.9 + phase * .7);
-        const cx = hand.x + sign * (.02 + 1.08 * Math.pow(s, .85)) + wave2 * .16 * s;
-        const cy = Math.max(.08, hand.y + .34 * Math.sin(s * Math.PI * 1.15) - .26 * Math.pow(s, 1.65) + wave * .15 * Math.pow(s, .65));
-        const cz = Math.min(hips.z - .08 * s, hand.z - .28 * s - .65 * Math.pow(s, 1.25)) + wave2 * .1 * s;
-        const w = (.032 + .095 * Math.sin(Math.pow(s, .72) * Math.PI)) * (1 - .15 * s);
+        let cx, cy, cz;
+        if (i === 0) {
+          cx = hand.x; cy = hand.y; cz = hand.z;
+        } else {
+          const wave = Math.sin(s * 5.2 - t * 4.4 + phase);
+          const wave2 = Math.cos(s * 3.1 - t * 2.9 + phase * .7);
+          const outDist = (.95 + crossed * .55) * Math.pow(s, .82);
+          const wrapFwd = crossed * .65 * Math.sin(Math.min(1, s * 2.2) * Math.PI);
+          const backDist = .95 * Math.pow(s, 1.42) - wrapFwd;
+          cx = hand.x + sideX * outDist + backX * backDist + sideX * wave2 * .13 * s;
+          cz = hand.z + sideZ * outDist + backZ * backDist + backZ * wave2 * .10 * s;
+          cy = Math.max(.08, hand.y + .28 * Math.sin(s * Math.PI * 1.1) - .24 * Math.pow(s, 1.65) + wave * .14 * Math.pow(s, .7));
+          // Keep every ribbon point cleanly outside the torso cylinder (ramped smoothly from s=0.06 so s=0 stays locked to the palm).
+          const minR = .36 * Math.min(1, Math.max(0, (s - .04) / .22));
+          if (minR > 0) {
+            const dx = cx - hips.x, dz = cz - hips.z, r = Math.hypot(dx, dz);
+            if (r < minR) {
+              const px = dx + sideX * .45 + backX * .12, pz = dz + sideZ * .45 + backZ * .12;
+              const pl = Math.hypot(px, pz) || 1;
+              cx = hips.x + (px / pl) * minR;
+              cz = hips.z + (pz / pl) * minR;
+            }
+          }
+        }
+        const w = i === 0 ? .007 : (.01 + .092 * Math.sin(Math.pow(s, .68) * Math.PI)) * (1 - .15 * s);
         const twist = s * 2.4 - t * 2.2 + phase;
-        const dy = Math.cos(twist) * w, dz = Math.sin(twist) * w * .7;
+        const dy = Math.cos(twist) * w, db = Math.sin(twist) * w * .72;
         const k = i * 6;
-        arr[k] = cx; arr[k + 1] = cy + dy; arr[k + 2] = cz + dz;
-        arr[k + 3] = cx; arr[k + 4] = cy - dy; arr[k + 5] = cz - dz;
+        arr[k] = cx + backX * db; arr[k + 1] = cy + dy; arr[k + 2] = cz + backZ * db;
+        arr[k + 3] = cx - backX * db; arr[k + 4] = cy - dy; arr[k + 5] = cz - backZ * db;
       }
       rib.geo.attributes.position.needsUpdate = true;
       rib.geo.computeVertexNormals();
     };
 
     return {
-      update(second, { style = '', styleIndex = 0, songBeat = second * 2 } = {}) {
+      update(second, { backdrop = 'neon', songBeat = second * 2 } = {}) {
         const hips = where('Hips');
-        const dh = style === 'dunhuang';
-        const c = dh ? 0xffb84d : colors[((styleIndex % colors.length) + colors.length) % colors.length];
+        const dh = backdrop === 'dunhuang';
+        const c = BACKDROP_RING[backdrop] || BACKDROP_RING.neon;
         const pulse = Math.pow(Math.max(0, 1 - (songBeat - Math.floor(songBeat)) * 2.5), 2);
         ring.position.set(hips.x, .026, hips.z);
         ring.scale.setScalar(1 + (dh ? .035 : .08) * pulse);
@@ -601,8 +632,12 @@ export default danceParty({
           mandala.position.set(hips.x, 1.18, hips.z - 1.72);
           mandala.rotation.z = second * .18;
           glowDisk.material.opacity = .14 + .05 * Math.sin(second * 2.2);
-          updateRibbon(leftRibbon, where('LeftHand'), hips, 1, second, 0);
-          updateRibbon(rightRibbon, where('RightHand'), hips, -1, second, 1.7);
+          const lArm = where('LeftArm'), rArm = where('RightArm');
+          let lx = lArm.x - rArm.x, lz = lArm.z - rArm.z;
+          const len = Math.hypot(lx, lz);
+          if (len > 1e-4) { lx /= len; lz /= len; } else { lx = 1; lz = 0; }
+          updateRibbon(leftRibbon, where('LeftHand'), hips, lx, lz, 1, second, 0);
+          updateRibbon(rightRibbon, where('RightHand'), hips, lx, lz, -1, second, 1.7);
         }
       },
     };
