@@ -4,7 +4,7 @@
 // The person's words are a sentence of the app's own conversation (coach/talk/voice-panel.js): everything stands still from their first word, the AI outside is
 // in the place of the app's own AI, its `say` is the answer, and when she has said it all goes on. An AI that says nothing holds nobody up: everything goes
 // on when it waits again without an answer, or after a while.
-import { tr } from '../devices/language/index.js?v=0.21.37';
+import { tr } from '../devices/language/index.js?v=0.21.38';
 export const MOST_SECONDS = 20 /* the relay waits 25 s for the phone, the app's own server 30 s */, LISTENS = 60000 /* ms: an AI that waited so lately is at its answer, and comes back */,
   GIVEN = 30000 /* ms it has for its answer once it has the words */, NOT_GIVEN = 25000 /* ms the words wait to be fetched */, OLD = 60000 /* ms: what was asked before that is told, and no longer waited for */,
   LATE = 24000 /* ms: the relay's 25 s are as good as over, and nobody takes the answer */, GONE = 31000 /* and the app's own server's 30 s */,
