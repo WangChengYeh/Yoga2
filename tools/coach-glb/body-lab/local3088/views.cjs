@@ -1,3 +1,4 @@
+const process = require("node:process");
 const fs=require('node:fs'), {execFileSync}=require('node:child_process');
 const tmp='tools/coach-glb/.detail-'+process.pid+'.mjs';
 const source=fs.readFileSync('tools/coach-glb/render_views.mjs','utf8');
