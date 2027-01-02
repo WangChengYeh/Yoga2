@@ -1,6 +1,6 @@
-"""Round-trip Luna 05 between the fitted GLB and the two Cosplay assets.
+"""Round-trip Luna’s complete Petal look between the fitted GLB and the two Cosplay assets.
 
-python3 tools/coach-glb/luna_curve.py coaches/Luna-Curve05.glb
+python3 tools/coach-glb/luna_curve.py coaches/Luna-Petal-Complete.glb
 python3 tools/coach-glb/luna_curve.py --export fitted.glb --assets test-results/candidate
 """
 from argparse import ArgumentParser

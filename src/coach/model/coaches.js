@@ -10,12 +10,10 @@ export const COACHES = Object.freeze([
   Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: 'e7784fe1129f', bytes: 6892884 }),
   Object.freeze({ id: 'da-fei-yu', name: '大肥魚', picture: 'da-fei-yu.webp', ready: true, file: 'da-fei-yu.glb', sha: '9a6bcd605194', bytes: 7314216 }),
 ]);
-/** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
-// The Body JPEG and changed mesh rows from Luna-Petal.glb (tools/coach-glb/luna_petal.py).
-export const PETAL = Object.freeze({ id: 'luna-petal', name: '01 花瓣胸貼', kind: 'top', file: 'luna-petal.jpg', sha: '83fe2f446366', bytes: 1563214, shape: Object.freeze({ file: 'luna-petal.json', sha: '8e38a2b78996', bytes: 127965 }) });
-// Rebuild the exact 05 fitting from these assets with tools/coach-glb/luna_curve.py.
-export const CURVE = Object.freeze({ id: 'luna-curve', name: '05 沙灘排球', kind: 'top', file: 'luna-curve.jpg', sha: '489cdf885a73', bytes: 1570807, shape: Object.freeze({ file: 'luna-curve.json', sha: 'e2cfb96d5933', bytes: 447675 }) });
-export const LUNA_LOOKS = Object.freeze([PETAL, CURVE]);
+// The single Petal look uses the complete fitting from luna_curve.py.
+// luna-petal.json remains the calibration surface for the default Sport 01 GLB.
+export const PETAL = Object.freeze({ id: 'luna-petal', name: '01 花瓣胸貼', kind: 'top', file: 'luna-curve.jpg', sha: '489cdf885a73', bytes: 1570807, shape: Object.freeze({ file: 'luna-curve.json', sha: 'e2cfb96d5933', bytes: 447675 }) });
+export const LUNA_LOOKS = Object.freeze([PETAL]);
 export const SPORTY = Object.freeze({ id: 'sporty', file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
 /** Where public/coaches/ is: beside the models, on the website and in the apps. */
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));

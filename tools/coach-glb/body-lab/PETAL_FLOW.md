@@ -1,6 +1,6 @@
 # Luna 01 前胸局部比對標準流程
 
-調整 Luna 01 的胸峰、下緣、外側、上腹或胸貼位置時，依本頁執行。交付圖採用原本的粉色花瓣胸貼和低腰細帶三角褲。[緊身衣與 AI 三視圖](SUIT_FLOW.md) 可用來輔助修模，最後要看實際換裝的畫面。
+調整 Luna 01 的胸峰、下緣、外側、上腹或胸貼位置時，依本頁執行。交付圖採用粉色花瓣胸貼和丁字褲。選單代號 `luna-petal` 對應 `luna-curve.jpg` 和 `luna-curve.json`。保留 `luna-petal.json` 供預設運動服校準。[緊身衣與 AI 三視圖](SUIT_FLOW.md) 可用來輔助修模，最後要看實際換裝的畫面。
 
 ![基準圖，左欄為已處理的參考照片，右欄為 #3106 的 Luna 01](petal-reference.jpg)
 
@@ -13,20 +13,16 @@
 ```sh
 lab=tools/coach-glb/body-lab
 out=$(mktemp -d)
-build01() {
-  uv run --with numpy --with scipy --with pillow --with jpeglib==1.0.2 \
-    tools/coach-glb/luna_petal.py "$1" "$2"
-}
-build01 "$out/before.glb" "$out/base-assets"
-for ext in jpg json; do
-  cmp "$out/base-assets/luna-petal.$ext" "public/coaches/luna-petal.$ext" || exit 1
-done
+curve=tools/coach-glb/luna_curve.py
+mkdir "$out/base-assets"
+cp public/coaches/luna-curve.{jpg,json} "$out/base-assets/"
+python3 "$curve" "$out/before.glb" --assets "$out/base-assets"
 shasum -a 256 "$out/before.glb" "$out"/base-assets/*
 ```
 
 ## 2　用相同鏡頭拍三組畫面
 
-修改生成程式，重建候選模型。用相同骨架、站姿、正交相機、光源與畫幅渲染兩版。肩線按原圖近似對齊，固定後不能移動或拉伸單張圖片來消除差距。肩背和上腹依骨架、網格與投影定位，衣服顏色不參與定位。
+以基準模型修形，將候選檔存成 `$out/current.glb`。用相同骨架、站姿、正交相機、光源與畫幅渲染兩版。肩線按原圖近似對齊，固定後不能移動或拉伸單張圖片來消除差距。肩背和上腹依骨架、網格與投影定位，衣服顏色不參與定位。
 
 | 角度 | 檢視重點 | 畫幅 | 鏡頭中心高度與可視高度 | 水平偏移 |
 |---|---|---|---|---|
@@ -45,10 +41,9 @@ shasum -a 256 "$out/before.glb" "$out"/base-assets/*
 ## 4　驗證與交付
 
 ```sh
-build01 "$out/current.glb" "$out/assets"
-build01 "$out/repeat.glb" "$out/repeat"
-cmp "$out/current.glb" "$out/repeat.glb"
-for ext in jpg json; do cmp "$out/assets/luna-petal.$ext" "$out/repeat/luna-petal.$ext" || exit 1; done
+python3 "$curve" --export "$out/current.glb" --assets "$out/assets"
+python3 "$curve" "$out/repeat.glb" --assets "$out/assets"
+cmp "$out/current.glb" "$out/repeat.glb" || exit 1
 npm run build
 node "$lab/views.cjs" "$out/before.glb" "$out/before" --petal
 node "$lab/views.cjs" "$out/current.glb" "$out" --petal

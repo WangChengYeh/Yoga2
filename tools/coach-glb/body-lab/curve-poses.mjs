@@ -7,10 +7,11 @@ import { loadCharacter } from '../../../tests/helpers/character.js';
 import { bendSkin } from '../../../src/coach/lesson/luna-bend.js';
 import { bentBody, holds } from '../../../tests/helpers/bent-body.js';
 import { worseThanNow } from '../../../tests/helpers/luna-now.js';
+import { PETAL } from '../../../src/coach/model/coaches.js';
 import { createClothes } from '../../../src/coach/model/clothes.js';
 import { createOutfit } from '../../../src/coach/model/outfit.js';
 
-const id = process.argv[2] || 'luna-curve';
+const id = process.argv[2] || PETAL.id;
 const model = await loadCharacter();
 let body;
 model.traverse(o => { if (o.material?.name === 'Body') body = o; });

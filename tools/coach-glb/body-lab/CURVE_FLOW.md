@@ -4,7 +4,7 @@ Body Lab　／　Wang C.Y.　·　[前胸局部](PETAL_FLOW.md)　·　[正面�
 
 ## 固定基準
 
-先保留原始 GLB、造型、SHA-256 與要保護的部位。調整臀部時，以同款褲型的未修形版本為基準。要對照遊戲的兩套造型，可重建 01、05。兩者服裝不同，深度只取 Body 網格。
+先保留原始 GLB、造型、SHA-256 與要保護的部位。調整臀部時，以同款褲型的未修形版本為基準。Cosplay 館的「01 花瓣胸貼」使用整套身形和丁字褲。選單代號為 `luna-petal`，遊戲載入 `luna-curve.json` 和 `luna-curve.jpg`。深度只取 Body 網格。
 
 從專案根目錄執行。使用專案 Node、Chrome 和含 NumPy、SciPy、Pillow、Matplotlib、jpeglib 1.0.2 的 Python。每輪使用新的資料夾，保留既有基準。
 
@@ -13,8 +13,7 @@ lab=tools/coach-glb/body-lab
 out=$(mktemp -d)
 echo "$out"
 npm run build
-python3 tools/coach-glb/luna_petal.py "$out/before.glb" "$out/assets-01"
-python3 tools/coach-glb/luna_curve.py "$out/current.glb"
+python3 tools/coach-glb/luna_curve.py "$out/before.glb"
 shasum -a 256 "$out"/*.glb
 node "$lab/views.cjs" "$out/before.glb" "$out/before" --curve
 ```
@@ -43,7 +42,7 @@ node "$lab/views.cjs" "$out/before.glb" "$out/before" --curve
 node "$lab/views.cjs" "$out/current.glb" "$out" --curve
 python3 "$lab/measure.py" "$out/current.glb" "$out" --compare "$out/before.glb"
 python3 "$lab/report.py" "$out"
-python3 "$lab/rear_depth.py" "$out/before.glb" "$out/current.glb" "$out" --labels '01' '05'
+python3 "$lab/rear_depth.py" "$out/before.glb" "$out/current.glb" "$out" --labels '修改前' '修改後'
 node "$lab/curve-report.mjs" "$out"
 ```
 
@@ -60,14 +59,12 @@ for v in before current; do
   npm run coach -- "$out/$v.glb" || exit 1
   node scripts/run-loop-qa.mjs --coach "$out/$v.glb" --model lite --out "$out/lite-$v" || exit 1
 done
-for id in luna-petal luna-curve; do
-  node "$lab/curve-poses.mjs" "$id" > "$out/$id-poses.json" || exit 1
-done
+node "$lab/curve-poses.mjs" luna-petal > "$out/luna-petal-poses.json" || exit 1
 node --test tests/petal.test.js tests/luna-bend.test.js tests/twin-colours.test.js
 ```
 
-實際換裝後的檢查讀取工作目錄的遊戲資產。更新 05 時，先以 `python3 tools/coach-glb/luna_curve.py --export "$out/current.glb" --assets "$out/assets-05"` 驗證可還原原檔。同步更新遊戲兩份資產及其指紋、長度後再跑換裝檢查。另重建至新路徑，用 `cmp` 逐位元組比對。
+實際換裝後的檢查讀取工作目錄的遊戲資產。更新花瓣胸貼時，先以 `python3 tools/coach-glb/luna_curve.py --export "$out/current.glb" --assets "$out/assets-01"` 驗證可還原原檔。同步更新遊戲兩份資產及其指紋、長度後再跑換裝檢查。另重建至新路徑，用 `cmp` 逐位元組比對。
 
-檢視上舉與側彎的肩部折角、嬰兒式、深蹲、戰士二式和貓牛式。若站姿修形在深彎時造成摺痕，調整它隨髖部彎曲的混合，保留課程原有接觸修正。Lite 只量姿勢辨識。實際進 Cosplay 館切換 01 與 05、離館、重開、進第 3 關沙灘排球看發球、扣球與分身，回館還原。分別記錄瀏覽器和原生實機覆蓋。
+檢視上舉與側彎的肩部折角、嬰兒式、深蹲、戰士二式和貓牛式。若站姿修形在深彎時造成摺痕，調整它隨髖部彎曲的混合，保留課程原有接觸修正。Lite 只量姿勢辨識。實際進 Cosplay 館選 01 花瓣胸貼、離館、重開、進第 3 關沙灘排球看發球、扣球與分身，回館還原。另外測試舊存檔 `luna-curve` 會在成功載入後轉成 `luna-petal`。分別記錄瀏覽器和原生實機覆蓋。
 
 交付無線版、疊線、背面深度、實際服裝與動作結果。依發布流程確認 CI、合併提交及網站資產 SHA-256。試穿檔留本機。正式替換內建教練 GLB 仍需完整模型驗收。
