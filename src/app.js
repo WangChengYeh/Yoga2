@@ -77,7 +77,7 @@ import { createLessonPanel } from './coach/lesson/panel.js?v=0.21.31';
 import { APP_VERSION } from './release.js?v=0.21.31';
 import { setupMenu, ownPolicy } from './flow/menu.js?v=0.21.31';
 import { remoteNative, leftOn, cloudChosen } from './devices/platform/remote-switch.js?v=0.21.31';
-import { lifeClock } from './coach/lesson/life.js?v=0.21.31';
+import { blinkCoach, lifeClock } from './coach/lesson/life.js?v=0.21.31';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.21.31';
 import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.21.31';
 import { callCoach } from './coach/model/coaches.js?v=0.21.31';
@@ -463,6 +463,7 @@ function animate(now) {
   if (now < shownUntil && !levels?.drivesCoach()) { /* the frame as always, beside the open menu too */ } else if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && (adj !== pausedAdjust || picture.owes)) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; if(!picture.away)drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
+  blinkCoach(coachModel);
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
     lastPlay = 0; levels.frame();

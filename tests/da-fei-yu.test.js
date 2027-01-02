@@ -1,3 +1,4 @@
+import { blinkCoach } from '../src/coach/lesson/life.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -47,4 +48,41 @@ test('issue 3038: 大肥魚 stands centred and both hands can open, point and cl
     assert.ok(closed > .01, name);
     assert.ok(name.includes('Index') ? pointing < closed / 4 : pointing > .01, name);
   }
+});
+
+test('大肥魚 blinks both eyes without disturbing speech or the rest of her skin', async () => {
+  const model = await loadCharacter('public/coaches/da-fei-yu.glb');
+  let face;
+  model.traverse((mesh) => { if (mesh.material?.name === 'front') face = mesh; });
+  const { eyeBlink, mouthOpen, viseme_ee } = face.morphTargetDictionary;
+  const weights = face.morphTargetInfluences;
+  weights[mouthOpen] = .37;
+  weights[viseme_ee] = .2;
+  const initial = weights.slice();
+  assert.equal(initial[eyeBlink], 0);
+  for (const [time, expected] of [[0, 0], [2.14, .5], [2.2, 1], [2.295, .5], [2.4, 0], [6, 1], [23.2, 1]]) {
+    blinkCoach(model, time);
+    assert.ok(Math.abs(weights[eyeBlink] - expected) < 1e-6);
+    assert.deepEqual(weights.map((v, i) => i === eyeBlink ? 0 : v), initial);
+  }
+  const delta = face.geometry.morphAttributes.position[eyeBlink];
+  const uv = face.geometry.attributes.uv;
+  let left = 0, right = 0;
+  for (let i = 0; i < delta.count; i++) {
+    if (!delta.getX(i) && !delta.getY(i) && !delta.getZ(i)) continue;
+    const x = uv.getX(i) * 1254 - 627, y = uv.getY(i) * 1254;
+    assert.ok(i < 15961 && Math.abs(x) < 125 && y > 310 && y < 418);
+    if (delta.getY(i) < -.03) { if (x < 0) left++; else right++; }
+  }
+  assert.ok(left > 100 && right > 100);
+  blinkCoach(model, 24);
+  assert.deepEqual(weights, initial);
+});
+
+test('blink ignores coaches that have only speech controls', () => {
+  const mesh = new THREE.Mesh();
+  mesh.morphTargetDictionary = { mouthOpen: 0 };
+  mesh.morphTargetInfluences = [.4];
+  blinkCoach(mesh, 2.2);
+  assert.deepEqual(mesh.morphTargetInfluences, [.4]);
 });

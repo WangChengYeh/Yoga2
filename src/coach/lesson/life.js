@@ -23,3 +23,36 @@ export function lifeAt(t, life = LIFE) {
 
 /** The clock it runs on: seconds, real time (performance.now). */
 export const lifeClock = () => (Number.isFinite(globalThis.__yoga2LifeTime) ? globalThis.__yoga2LifeTime : (globalThis.performance?.now?.() ?? Date.now()) / 1000); // __yoga2LifeTime: a recording sets the clock (checks)
+
+// Both eyes share one weight. Close faster than they reopen, with a short
+// fully closed interval so a phone rendering at 20 fps still catches it.
+const BLINKS = [2.1, 5.9, 10.6, 13.3, 17.5];
+const eyelids = new WeakMap();
+function blinkAt(seconds) {
+  const phase = seconds % 21;
+  for (const start of BLINKS) {
+    const t = phase - start;
+    if (t < 0) break;
+    if (t >= .26) continue;
+    const u = Math.min(1, t / .08, (.26 - t) / .13);
+    return u * u * (3 - 2 * u);
+  }
+  return 0;
+}
+
+// Run once per live frame, including shows that bypass the lesson pose.
+export function blinkCoach(model, seconds = lifeClock()) {
+  if (!model) return;
+  let targets = eyelids.get(model);
+  if (!targets) {
+    targets = [];
+    model.traverse((mesh) => {
+      const index = mesh.morphTargetDictionary?.eyeBlink;
+      if (Number.isInteger(index) && mesh.morphTargetInfluences) targets.push({ mesh, index });
+    });
+    eyelids.set(model, targets);
+  }
+  if (!targets.length) return;
+  const weight = blinkAt(seconds);
+  for (const { mesh, index } of targets) mesh.morphTargetInfluences[index] = weight;
+}
