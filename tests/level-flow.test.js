@@ -73,11 +73,19 @@ test('issues 1847, 1848, 1849: in the town, one flow', async s => {
     await s.test('issue 1849: after a reload in the town the camera looks the way it did, though she had walked round a corner', () => {
       t.play.aim('street', { now: true }); t.play.place(7.6, 6.2, 3); // she has turned round; the street's view does not turn with her
       t.play.aim('street', { now: true }); const kept = t.flow.whereOnMap(), way = () => t.play.state.camera.horizontalDeg, was = way();
-      t.play.setMode(false); t.play.setMode(true); // the page anew: she is out of the hall's door, the view its own
+      t.play.setMode(false); t.play.setMode(true); t.play.place(0, 0, 0); // the page anew: she is out of the hall's door, standing, the view its own
       t.play.aim('street', { now: true, facing: 0 }); assert.notEqual(way(), was);
       t.flow.standOnMap(kept); assert.equal(way(), was); assert.equal(t.play.state.heading, 3);
       t.flow.standOnMap({ x: 7.6, z: 6.2, heading: 0 }); assert.equal(t.play.active(), true, 'one kept by an older version has only her place');
     });
+  } finally { t.end(); }
+});
+
+test('issue 3124: sent to a level while she is still loading, she goes: she is not put back where she stood before the reload', async () => {
+  const t = levelFlow(); try {
+    const kept = { x: 7.6, z: 6.2, heading: 0 }; assert.equal(t.flow.standOnMap(kept), true, 'nobody sent her: where she stood');
+    assert.match(t.flow.command({ name: 'go_level', arguments: { number: 1 } }), /走去第 1 關/); assert.equal(t.play.state.busy, true);
+    assert.equal(t.flow.standOnMap(kept), false); assert.equal(t.play.state.busy, true, 'still on her way');
   } finally { t.end(); }
 });
 
