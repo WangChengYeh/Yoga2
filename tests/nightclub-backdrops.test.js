@@ -25,14 +25,14 @@ function withMockCanvas(fn) {
 }
 
 test('issue 3091: all 10 Nightclub songs have distinct valid backdrops and fallback map covers every dance style', () => {
-  assert.equal(nightclub.songs.length, 11);
+  assert.equal(nightclub.songs.length, 12);
   const seen = new Set();
   for (const s of nightclub.songs) {
     assert.ok(s.backdrop && BACKDROP_THEMES[s.backdrop], `${s.id} must have a valid backdrop`);
     assert.ok(!seen.has(s.backdrop), `duplicate backdrop "${s.backdrop}" on ${s.id}`);
     seen.add(s.backdrop);
   }
-  assert.equal(seen.size, 11);
+  assert.equal(seen.size, 12);
   assert.deepEqual([...seen].sort(), [...BACKDROP_IDS].sort());
   // Custom songs and synthetic dances without explicit backdrop resolve cleanly via STYLE_BACKDROP.
   for (const [style, bd] of Object.entries(STYLE_BACKDROP)) {
@@ -76,7 +76,7 @@ test('issue 3091: backdrop stays constant when dance style changes mid-song, swi
         offset += song.duration;
         game.choose(0);
       } while (game.song !== first);
-      assert.equal(new Set(visited).size, 11, `mv=${mv} visits all 11 distinct backdrops`);
+      assert.equal(new Set(visited).size, 12, `mv=${mv} visits all 12 distinct backdrops`);
       player.dispose();
     }
     rig.end();

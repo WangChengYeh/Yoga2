@@ -23,6 +23,7 @@ export const TEMPOS = Object.freeze({
   club: { bpm: 128, moves: ['djBounce', 'armChop', 'saluteHit', 'shoulderPop', 'whipSnap', 'crowdRaise', 'djBounce~', 'armChop~', 'saluteHit~', 'shoulderPop~', 'whipSnap~', 'crowdRaise~'] },
   dunhuang: { bpm: 88, moves: ['lotusRise', 'threeCurve', 'cloudSweep', 'buddhaPalm', 'frescoPose', 'apsaraTurn', 'lotusRise~', 'threeCurve~', 'cloudSweep~', 'buddhaPalm~', 'frescoPose~', 'apsaraTurn~'] },
   captain: { bpm: 122, moves: ['backKick', 'hipSway', 'glareTurn', 'sirenHold', 'turnReveal', 'alertCross', 'backKick~', 'hipSway~', 'glareTurn~', 'sirenHold~', 'turnReveal~', 'alertCross~'] },
+  lyrical: { bpm: 96, moves: ['bowWings', 'heartHold', 'waveReach', 'starArch', 'waltzTurn', 'breezeSway', 'bowWings~', 'heartHold~', 'waveReach~', 'starArch~', 'waltzTurn~', 'breezeSway~'] },
 });
 
 /** What is heard with a move besides the beat, on its counts: these are the counts her body has to be there on (tests/dance.test.js). */
@@ -42,6 +43,7 @@ export const HITS = Object.freeze({
   club: { djBounce: [[1, 'crack'], [2, 'snap'], [3, 'crack'], [4, 'stab']], armChop: [[1, 'crack'], [2, 'crack'], [3, 'crack'], [4, 'stab']], saluteHit: [[1, 'snap'], [2, 'stab'], [3, 'snap'], [4, 'crack']], shoulderPop: [[1, 'snap'], [2, 'snap'], [3, 'crack'], [4, 'stab']], whipSnap: [[1, 'whoosh'], [4, 'crack']], crowdRaise: [[1, 'stab'], [3, 'snap'], [4, 'stab']], fill: [[1, 'crack'], [2, 'stab']], end: [[1, 'crash']] },
   dunhuang: { lotusRise: [[1, 'sweep'], [2, 'pop'], [4, 'sweep']], threeCurve: [[1, 'stab'], [4, 'stab']], cloudSweep: [[1, 'sweep'], [3, 'stab']], buddhaPalm: [[1, 'pop'], [3, 'stab']], frescoPose: [[1, 'sweep'], [3, 'pop'], [4, 'stab']], apsaraTurn: [[1, 'sweep'], [3, 'pop'], [4, 'stab']], fill: [[1, 'sweep'], [2, 'stab']], end: [[1, 'crash']] },
   captain: { backKick: [[1, 'whoosh'], [2, 'pop'], [3, 'pop'], [4, 'snap']], hipSway: [[1, 'snap'], [2, 'pop'], [3, 'snap'], [4, 'stab']], glareTurn: [[1, 'snap'], [2, 'whoosh'], [4, 'stab']], sirenHold: [[1, 'whoosh'], [2.5, 'pop'], [3.5, 'sweep'], [4, 'stab']], turnReveal: [[1, 'whoosh'], [3, 'snap'], [4, 'stab']], alertCross: [[1, 'crack'], [2, 'crack'], [3, 'stab'], [4, 'crack']], fill: [[1, 'crack'], [2, 'stab']], end: [[1, 'crash']] },
+  lyrical: { bowWings: [[1, 'sweep'], [2, 'stab'], [4, 'sweep']], heartHold: [[1, 'sweep'], [3, 'sweep']], waveReach: [[1, 'sweep'], [2, 'pop'], [4, 'sweep']], starArch: [[1, 'sweep'], [2, 'stab'], [4, 'stab']], waltzTurn: [[1, 'sweep'], [3, 'stab']], breezeSway: [[1, 'sweep'], [3, 'pop']], fill: [[1, 'sweep'], [2, 'stab']], end: [[1, 'crash']] },
 });
 
 export const PICK_UP = 1, MOVE = 4, FILL = 2, ENDING = 3;

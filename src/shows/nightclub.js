@@ -558,6 +558,44 @@ const SONGS = Object.freeze([
       [78.64, 81.70, 'Emergency! 全場焦點鎖定我！'],
     ],
   },
+  {
+    id: 'ocean-of-stars', title: 'Ocean of Stars', file: 'ocean-of-stars.mp3', lang: 'en', style: 'lyrical', backdrop: 'ocean',
+    bpm: 95.99, phase: .495, duration: 82.42,
+    keyPoses: [
+      ['flute-intro', 5.5], ['verse-heart', 14.0], ['pre-chorus-arch', 29.0], ['breath-freeze', 34.0],
+      ['bow-wings-chorus', 36.2], ['chorus-soar', 46.5], ['flute-waltz', 57.5], ['climax-freeze', 64.0],
+      ['final-bow-wings', 66.5], ['ending-wings', 80.5],
+    ],
+    sections: [
+      { start: 0, end: 9.1, style: 'lyrical', beatOff: 20 },
+      { start: 9.1, end: 25.6, style: 'lyrical', beatOff: 4 },
+      { start: 25.6, end: 33.4, style: 'lyrical', beatOff: 12 },
+      { start: 33.4, end: 34.6, style: 'lyrical', freezeBeat: 13.5 },
+      { start: 34.6, end: 53.8, style: 'lyrical', beatOff: 0 },
+      { start: 53.8, end: 63.4, style: 'lyrical', beatOff: 16 },
+      { start: 63.4, end: 64.6, style: 'lyrical', freezeBeat: 1.5 },
+      { start: 64.6, end: 78.6, style: 'lyrical', beatOff: 0 },
+      { start: 78.6, end: 82.5, style: 'lyrical', ending: true },
+    ],
+    lyrics: [
+      [5.20, 9.12, 'Soft ocean wind, carry my voice tonight'],
+      [9.12, 13.04, 'Standing where the twilight meets the endless sea'],
+      [13.04, 17.40, 'Golden shadows dancing on the waves with me'],
+      [17.40, 21.10, 'Every quiet memory glows beneath the sky'],
+      [21.10, 25.00, 'Holding to a promise that will never die'],
+      [26.16, 30.10, 'Can you hear the distant tide calling out our names'],
+      [30.10, 34.40, 'Through the silver moonlight, burning like a flame'],
+      [34.50, 39.08, 'Across this ocean of stars, open your arms to the wind'],
+      [39.48, 44.36, 'Even when the night is deep, our light will never end'],
+      [44.36, 49.24, 'Every wave that rolls away brings you close to me'],
+      [49.24, 53.30, 'Sailing through eternity, forever wild and free'],
+      [54.88, 59.32, 'Hear the silver flute across the midnight blue'],
+      [59.32, 64.55, 'Every beat inside my chest is calling home to you'],
+      [64.65, 68.90, 'Across this ocean of stars, open your arms to the wind'],
+      [69.36, 74.72, 'Hold my hand above the sea, shining bright and true'],
+      [74.72, 79.10, 'Across this ocean of stars, I will always find you'],
+    ],
+  },
 ]);
 
 export default danceParty({
@@ -571,7 +609,7 @@ export default danceParty({
   props({ THREE, group, where }) {
     const BACKDROP_RING = {
       neon: 0xff3ba7, candy: 0xff85c0, moonlight: 0xb88cff, street: 0xff8833, disco: 0xffcf5c,
-      tropical: 0xff6b57, rooftop: 0x5cc8ff, funk: 0x39ff88, ice: 0x5cf2ff, dunhuang: 0xffb84d, captain: 0x60a5fa,
+      tropical: 0xff6b57, rooftop: 0x5cc8ff, funk: 0x39ff88, ice: 0x5cf2ff, dunhuang: 0xffb84d, captain: 0x60a5fa, ocean: 0x93c5fd,
     };
     const ringMat = new THREE.MeshStandardMaterial({ color: BACKDROP_RING.neon, emissive: BACKDROP_RING.neon, emissiveIntensity: 1.35, roughness: .2 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .034, 10, 36), ringMat);

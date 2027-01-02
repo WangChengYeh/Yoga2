@@ -48,15 +48,15 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 
 ---
 
-## 現有內建歌單與成品總覽（共 11 首原創舞曲）
+## 現有內建歌單與成品總覽（共 12 首原創舞曲）
 
 ![大肥魚 V4.2 對嘴版《City Flow》1080×1920 3D 夜總會 MV 八格抽幀驗收](images/da-fei-yu-english-mv.jpg)
 
 ![Luna《霓虹心跳》1080×1920 3D 夜總會 MV 靜幀預覽](images/neon-heartbeat-mv.jpg)
 
-### 1. 內建歌單規格（`packs/nightclub.bin`，共 11 首）
+### 1. 內建歌單規格（`packs/nightclub.bin`，共 12 首）
 
-中文與英文介面共用同一份 **11 首原創舞曲（`原創舞曲`）** 歌單：中文介面從 9 首華語主打開始輪播，英文介面從 2 首英文主打（《City Flow》＋《Neon Groove》）開始輪播；派對模式、App MV 模式與 YouTube 1080p MV 全部共用同一份歌單資料（[src/shows/nightclub.js](../src/shows/nightclub.js)）、同一套舞步、同一支對嘴與同一個無遮擋鏡頭（[src/show-kit/mv-camera.js](../src/show-kit/mv-camera.js)）。全部 11 首皆含逐句真唱歌詞、`lyrics.srt`、原始 Gemini API 輸入 `prompt.txt` 與外型定點 `keyPoses`。
+中文與英文介面共用同一份 **12 首原創舞曲（`原創舞曲`）** 歌單：中文介面從 9 首華語主打開始輪播，英文介面從 3 首英文主打（《City Flow》＋《Neon Groove》＋《Ocean of Stars》）開始輪播；派對模式、App MV 模式與 YouTube 1080p MV 全部共用同一份歌單資料（[src/shows/nightclub.js](../src/shows/nightclub.js)）、同一套舞步、同一支對嘴與同一個無遮擋鏡頭（[src/show-kit/mv-camera.js](../src/show-kit/mv-camera.js)）。全部 12 首皆含逐句真唱歌詞、`lyrics.srt`、原始 Gemini API 輸入 `prompt.txt` 與外型定點 `keyPoses`。
 
 | 語言順序 | 曲目 | 實測 BPM／相位 | 時長 | Gemini Prompt 與 SRT |
 |---|---|---:|---:|---|
@@ -71,6 +71,7 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 | 華語主打 | 9. **冰點控場 (Ice Drop · 冷酷 DJ 卡點舞)** | `128.00` / `0.430 s` | `82.61 s` | [examples/ice-drop](examples/ice-drop) |
 | 華語主打 | 10. **敦煌飛天 (Dunhuang Lotus · 敦煌飛天舞)** | `85.00` / `0.250 s` | `82.13 s` | [examples/dunhuang-lotus](examples/dunhuang-lotus) |
 | 華語主打 | 11. **艦長警報 (Captain Alert · 艦長女團舞)** | `122.00` / `0.082 s` | `82.54 s` | [examples/captain-alert](examples/captain-alert) |
+| 英文主打 | 12. **Ocean of Stars (深情抒情舞)** | `95.99` / `0.495 s` | `82.42 s` | [examples/ocean-of-stars](examples/ocean-of-stars) |
 
 ### 2. 已發布 YouTube Shorts 與 Google Drive 1080p MV 索引
 

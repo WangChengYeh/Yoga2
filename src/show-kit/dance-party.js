@@ -12,18 +12,18 @@ import { english } from '../devices/language/index.js?v=0.21.40';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({
-  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞', captain: '艦長女團舞',
+  diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞', captain: '艦長女團舞', lyrical: '深情抒情舞',
   happy: '輕快流行舞', arms: '揮手臂的舞', spin: '拉丁轉圈舞', strikeout: '三振應援舞', hit: '安打應援舞', homerun: '全壘打舞',
 });
 const DEFAULT_SETS = Object.freeze([
-  { name: '人氣九舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain'] },
-  { name: '全部 15 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
+  { name: '人氣十舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'lyrical'] },
+  { name: '全部 16 舞', styles: ['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'lyrical', 'happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
   { name: '經典應援', styles: ['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun'] },
 ]);
-const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain']);
+const CUSTOM_STYLES = Object.freeze(['diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'lyrical']);
 export const STYLE_BACKDROP = Object.freeze({
   diva: 'neon', sweet: 'candy', kpop: 'moonlight', hiphop: 'street', waack: 'disco', latin: 'tropical',
-  club: 'ice', dunhuang: 'dunhuang', captain: 'captain', happy: 'rooftop', arms: 'funk', spin: 'tropical', strikeout: 'street', hit: 'disco', homerun: 'rooftop',
+  club: 'ice', dunhuang: 'dunhuang', captain: 'captain', lyrical: 'ocean', happy: 'rooftop', arms: 'funk', spin: 'tropical', strikeout: 'street', hit: 'disco', homerun: 'rooftop',
 });
 export const backdropOf = (song, style) => song?.backdrop || STYLE_BACKDROP[song?.style || style] || 'neon';
 const TITLE = 2.6, OUT = .5; // the MV mode: seconds a song's name stands as it begins; seconds the picture goes dark before the next
@@ -75,7 +75,7 @@ function sampleEnding(style, progress01, dancer) {
   return danceAt(style, canon, (97 + Math.min(1.8, Math.max(0, progress01) * 1.8)) * (60 / bpm), dancer);
 }
 function aliveFreeze(d, t, style) {
-  if (style === 'dunhuang') { // rock-solid mural statue stillness while silk ribbons billow gently
+  if (style === 'dunhuang' || style === 'lyrical') { // serene statue / ballad stillness while ocean breeze or ribbons breathe gently
     const breath = Math.sin(t * 2.1);
     return { ...d, y: d.y + .001 * breath, chest: { ...d.chest, fwd: d.chest.fwd + .003 * breath } };
   }

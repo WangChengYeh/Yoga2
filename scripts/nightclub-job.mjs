@@ -26,6 +26,7 @@ const STYLE_PROFILES = {
   club:   { bpm: 128, label: '冷酷 DJ 卡點舞', genre: 'Cool commanding Bass House club bounce DJ anthem, four-on-the-floor kick, rubbery wobble bass, sharp metallic stabs, icy confident female vocal', sub: ['club', 'hiphop', 'diva', 'club', 'club'] },
   dunhuang: { bpm: 85, label: '敦煌飛天舞', genre: 'Ethereal Silk Road Dunhuang classical electro-folk dance anthem, pipa plucks, bamboo flute, temple bells, slow cinematic sub-bass, soaring crystalline female vocal', sub: ['dunhuang', 'kpop', 'arms', 'dunhuang', 'dunhuang'] },
   captain: { bpm: 122, label: '艦長女團舞', genre: 'Sleek K-pop girl-group electro-pop & bass house concert anthem, punchy four-on-the-floor kick, glossy synth bass, crisp snare claps, rising siren sweep, charismatic female idol vocal', sub: ['captain', 'diva', 'kpop', 'captain', 'captain'] },
+  lyrical: { bpm: 96, label: '深情抒情舞', genre: 'Sweeping cinematic orchestral pop power ballad with Irish tin whistle, shimmering harp, grand piano, lush symphony strings, soaring emotional female vocal', sub: ['lyrical', 'arms', 'lyrical', 'lyrical', 'lyrical'] },
 };
 
 // An all-English song when the app is in English (request lang 'en': the person, 2026-12-31 「要注意語言選擇」) or the theme has
