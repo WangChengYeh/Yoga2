@@ -114,6 +114,7 @@ export function prepareC5(model, prepare, treeSweep) {
     const seat = smooth((lift-20)/62);
     const open = smooth((legs[0].axis.angleTo(legs[1].axis)*degrees-45)/16);
     // One pelvis, one continuous standing blend even during asymmetric holds.
+    drive.lift = lift;
     drive.bends = legs.map(l=>l.bend);
     const c9 = !!body.geometry.userData.lunaC8;
     drive.stance = (1-open)*(1-smooth((Math.max(legs[0].bend, legs[1].bend, lift)-(c9?33:16))/(c9?27:32)));

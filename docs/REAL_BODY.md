@@ -19,7 +19,7 @@ node scripts/real-body.mjs public/models/luna-v2.glb
 「右／左」是 Luna 自己的右邊和左邊。只有一個數字的，是整個身體量一次。
 
 <!-- real-body -->
-量的檔案：`public/models/luna-v2.glb`，SHA-256 `886f5e1f4d6e…`。單位：毫米。
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `883fce2a8f9e…`。單位：毫米。
 
 | 部位 | 量什麼 | 量到（右／左） | 真人建議值 | 放行範圍 | 差多少（右／左） | 判斷 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ node scripts/bent-body.mjs public/models/luna-v2.glb
 ```
 
 <!-- bent-body -->
-量的檔案：`public/models/luna-v2.glb`，SHA-256 `886f5e1f4d6e…`。
+量的檔案：`public/models/luna-v2.glb`，SHA-256 `883fce2a8f9e…`。
 
 | 部位 | 量什麼 | 量到（右／左） | 真人（平均） | 最多放行 | 判斷 | 真人照片 |
 | --- | --- | --- | --- | --- | --- | --- |

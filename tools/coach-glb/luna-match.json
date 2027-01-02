@@ -1,5 +1,5 @@
 {
- "glb": "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55",
+ "glb": "883fce2a8f9e2ee2942e5bf80eb33a5773fa102be942131477d38c61266bd12f",
  "pictures": {
   "front": {
    "file": "tools/coach-glb/luna_chin_2230/ai-front.png",
@@ -23,7 +23,7 @@
    "mirrored": true,
    "mm": {
     "top of the head": [
-     3.51,
+     3.5,
      6.3
     ],
     "cheeks": [
@@ -48,7 +48,7 @@
     ],
     "mouth": [
      4.79,
-     7.3
+     7.29
     ]
    }
   },
@@ -61,40 +61,40 @@
    "mirrored": true,
    "mm": {
     "top of the head": [
-     6.51,
-     10.62
+     6.56,
+     10.66
     ],
     "back of the head": [
-     4.37,
-     10.96
+     4.35,
+     10.91
     ],
     "brow to cheek": [
      1.94,
      5.16
     ],
     "cheek to chin": [
-     0.55,
+     0.54,
      0.99
     ],
     "under the chin": [
-     1.61,
-     3.22
+     1.6,
+     3.2
     ],
     "eyes": [
-     3.4,
-     4.28
+     3.41,
+     4.27
     ],
     "brows": [
-     4.7,
-     6.4
+     4.72,
+     6.41
     ],
     "nose": [
-     2.3,
-     3.14
+     2.31,
+     3.16
     ],
     "mouth": [
      2.63,
-     4.25
+     4.24
     ]
    }
   },
@@ -130,10 +130,10 @@
   }
  },
  "over": [
-  "front top of the head: mean 3.51 mm, P90 6.3 mm (limits 3.5 and 6.0)",
+  "front top of the head: mean 3.5 mm, P90 6.3 mm (limits 3.5 and 6.0)",
   "front cheeks: mean 2.22 mm, P90 3.85 mm (limits 2.0 and 3.5)",
   "front jaw and chin: mean 12.05 mm, P90 16.25 mm (limits 2.0 and 3.5)",
-  "45 under the chin: mean 1.61 mm, P90 3.22 mm (limits 1.8 and 3.0)",
+  "45 under the chin: mean 1.6 mm, P90 3.2 mm (limits 1.8 and 3.0)",
   "side top of the head: mean 19.86 mm, P90 27.62 mm (limits 3.5 and 6.0)",
   "side back of the head: mean 18.92 mm, P90 21.89 mm (limits 3.5 and 6.0)"
  ]
