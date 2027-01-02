@@ -636,9 +636,11 @@ function visibleTriangles(x,y,w,h,mask){
  if(list.some(v=>v.o.isInstancedMesh))throw Error('實例群組暫不支援表面選區');
  const count=list.reduce((s,v)=>s+v.tri,0);
  if(count>2500000)throw Error('請先隱藏部分物件，再進行選區檢查');
- const pass=new T.Scene(),ranges=[],target=new T.WebGLRenderTarget(trace.width,trace.height,{depthBuffer:true});
+ // Drawn larger than it is seen: on a phone's small picture many faces are under a pixel, and each one missed was a hole in the part chosen.
+ const k=Math.max(1,Math.min(4,Math.round(2400/Math.max(trace.width,trace.height))));
+ const pass=new T.Scene(),ranges=[],target=new T.WebGLRenderTarget(trace.width*k,trace.height*k,{depthBuffer:true});
  const prev=renderer.getRenderTarget(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
- const pix=new Uint8Array(w*h*4);let seq=1;
+ const pix=new Uint8Array(w*h*k*k*4);let seq=1;
  try{
   root.updateMatrixWorld(true);
   for(const v of list){
@@ -656,14 +658,14 @@ function visibleTriangles(x,y,w,h,mask){
    const m=new T.Mesh(geo,mat);m.frustumCulled=false;pass.add(m);ranges.push({v,start,end:seq});
   }
   renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.render(pass,cam);
-  renderer.readRenderTargetPixels(target,x,trace.height-y-h,w,h,pix);
+  renderer.readRenderTargetPixels(target,x*k,(trace.height-y-h)*k,w*k,h*k,pix);
  }finally{
   renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);target.dispose();dispose(pass);dirty=true;
  }
  const ids=new Set(),result=new Map();
- for(let row=0;row<h;row++)for(let c=0;c<w;c++){
-  if(mask[4*(row*w+c)+3]<128)continue;
-  const k=4*((h-1-row)*w+c),val=pix[k]+(pix[k+1]<<8)+(pix[k+2]<<16);
+ for(let row=0;row<h*k;row++)for(let c=0;c<w*k;c++){
+  if(mask[4*(Math.floor(row/k)*w+Math.floor(c/k))+3]<128)continue;
+  const i=4*((h*k-1-row)*w*k+c),val=pix[i]+(pix[i+1]<<8)+(pix[i+2]<<16);
   if(val>0&&val<seq)ids.add(val);
  }
  let j=0;
@@ -817,7 +819,8 @@ function loadTextile(){
 function flushTextile(region){
  const {cv,ctx,image,channels}=cloth;
  ctx.putImageData(image,0,0,...region);
- for(const tex of channels){tex.image=cv;tex.needsUpdate=true}
+ // The card keeps the size a texture first had: a picture of another size would fill only a corner of it.
+ for(const tex of channels){if(tex.image!==cv&&(tex.image?.width!==cv.width||tex.image?.height!==cv.height))tex.dispose();tex.image=cv;tex.needsUpdate=true}
  dirty=true;
 }
 function sampleFabric(tint){
@@ -1224,7 +1227,7 @@ async function nextMaterial(material){
  }catch(err){console.error(err);notice('換材質失敗，'+err.message,6000)}finally{writing=false}
 }
 window.glbEditor={
- async open(bytes,{name='coach.glb',limit=4096}={}){inApp=true;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');await openBytes(bytes,name)},
+ async open(bytes,{name='coach.glb',limit=4096}={}){inApp=true;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');id('pFeather').value=0; /* measured in the texture: on a body of many pieces every seam inside the part would fade too */await openBytes(bytes,name)},
  /** The model as it is now, its bytes. A preview that was not applied is not in it. */
  async glb(){
   if(!root||trial||writing)throw Error(trial?'請先按「填補」或「取消」。':'模型尚未準備好');

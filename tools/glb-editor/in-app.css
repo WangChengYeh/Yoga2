@@ -35,7 +35,7 @@ body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-botto
 .in-app #regionbar #swatches [data-tint]{width:34px;height:34px}.in-app #anyColor{width:52px;height:44px}
 .in-app :is(#apply,#cancelFix){height:44px}
 /* While a change is looked at, its sliders and 「填補」 come first. */
-.in-app.review #editbar{opacity:.35}.in-app.review :is(#drawing,#result,#clearR,#finish){display:none}
+.in-app.review #editbar{opacity:.35}.in-app.review :is(#drawing,#result,#combine,#clearR,#finish){display:none}
 @media(min-width:700px),(max-height:520px) and (orientation:landscape){
  body.in-app{--sheet:0px;--side:clamp(280px,32vw,340px)}
  .in-app :is(#editbar,#regionbar){right:auto;width:var(--side)}

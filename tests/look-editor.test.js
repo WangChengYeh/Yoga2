@@ -23,25 +23,25 @@ const make = ({ name = null, fails = null, edited = true, hidden = '' } = {}) =>
   return { e, did, said, told, kept, get does() { return does; }, get shown() { return shown; }, later: ms => { clock += ms; }, be: n => { who = n; } };
 };
 
-test('the coach who is there is opened in it; 「穿上」 puts the edited one on in place, under her name, and keeps it', async () => {
+test('issue 3124: the coach who is there is opened in it; 「穿上」 puts the edited one on in place, under her name, and keeps it', async () => {
   const a = make({ hidden: '換上的衣服不在裡面' }); assert.equal(await a.e.open(), true); assert.equal(a.e.isOpen, true);
   assert.deepEqual(a.did, [['held', true], ['page', 'http://x/Yoga2/tools/glb-editor/'], ['open', `Luna${EDITED}`, 5, 2048]]); assert.deepEqual(a.said, ['換上的衣服不在裡面']);
   assert.equal(await a.e.open(), false, 'one at a time'); assert.equal(await a.does.putOn(), true);
   assert.deepEqual(a.did.slice(3), [['forget', `Luna${EDITED}`], ['held', false], ['use', `Luna${EDITED}`, '7,8,9', false]], 'the editor is gone before the coach is changed: a phone does not hold both'); assert.equal(a.told.at(-1), '穿上改好的造型了。'); assert.equal(a.e.isOpen, false);
   assert.equal(a.e.kept, null, 'it is on her'); a.be('阿橘'); assert.equal(a.e.kept, 'Luna', 'another coach: the edited one can be had again'); assert.equal(await a.e.again(), true); assert.equal(a.did.at(-1)[1], `Luna${EDITED}`);
 });
-test('one that cannot be used leaves the editor and the edit there; an edit not put on is asked about once before it is closed', async () => {
+test('issue 3124: one that cannot be used leaves the editor and the edit there; an edit not put on is asked about once before it is closed', async () => {
   const a = make({ name: `阿橘${EDITED}`, fails: '骨架不相容' }); await a.e.open(); assert.equal(a.did[2][1], `阿橘${EDITED}`, 'edited again: the same name');
   assert.equal(await a.does.putOn(), false); assert.equal(a.e.isOpen && a.shown, true); assert.equal(a.said.at(-1), '骨架不相容'); assert.equal(a.kept.look, undefined);
   a.later(9000); a.does.close(); assert.equal(a.e.isOpen, true); assert.match(a.said.at(-1), /還沒穿上/); a.later(9000); a.does.close(); assert.equal(a.e.isOpen, true, 'asked long ago: asked again'); a.later(1000); a.does.close(); assert.equal(a.e.isOpen, false); assert.deepEqual(a.did.at(-1), ['held', false]);
   const b = make({ edited: false, name: 'mine.glb' }); await b.e.open(); assert.equal(b.did[2][1], `mine${EDITED}`); await b.does.exportIt(); assert.deepEqual(b.did.at(-1), ['save', 'yoga2-coach-look.glb', 3]); b.does.close(); assert.equal(b.e.isOpen, false, 'nothing edited: nothing asked');
 });
-test('closed while it comes, and no network: nothing stays over the page', async () => {
+test('issue 3124: closed while it comes, and no network: nothing stays over the page', async () => {
   const a = make(), going = a.e.open(); a.e.close(); assert.equal(await going, false); assert.equal(a.shown || a.e.isOpen, false); assert.deepEqual(a.told, []);
   const told = [], failed = [], b = createLookEditor({ url: 'x/', document: { baseURI: 'http://x/' }, page: () => ({ box: { remove() {} }, ready: Promise.reject(new Error('offline')) }), glb: async () => new ArrayBuffer(1), tell: t => t && told.push(t), onFailure: (m, code) => failed.push(code) });
   assert.equal(await b.open(), false); assert.equal(b.isOpen, false); assert.match(told[0], /沒有打開/); assert.deepEqual(failed, ['LOOK_EDITOR_FAILED']);
 });
-test('the editor is the one in tools/glb-editor, runs from the site with the page\'s own three, and can reach no network', () => {
+test('issue 3124: the editor is the one in tools/glb-editor, runs from the site with the page\'s own three, and can reach no network', () => {
   const map = `<script type="importmap">${read('index.html').match(/<script type="importmap">(.*?)<\/script>/)[1]}</script>`, libraries = librariesOf({ baseURI: 'http://x/Yoga2/', querySelector: () => ({ textContent: map.replace(/<[^>]+>/g, '') }) });
   const page = editorPage(layout, { base: 'http://x/Yoga2/tools/glb-editor/', script, libraries, version: '9.9.9' }), csp = page.match(/Content-Security-Policy" content="([^"]+)"/)[1], imports = JSON.parse(page.match(/<script type="importmap">(.*?)<\/script>/)[1]).imports;
   assert.match(csp, /default-src 'none'/); assert.match(csp, /connect-src data: blob:(;|$)/); assert.doesNotMatch(csp.match(/script-src[^;]*/)[0], /blob:|\*/, 'no script of a file the person was given');
@@ -53,24 +53,24 @@ test('the editor is the one in tools/glb-editor, runs from the site with the pag
   assert.doesNotMatch(script, /^import [^\n]*gltf-validator/m, 'asked for only when a script of one’s own exports'); assert.match(script, /window\.glbEditor=\{/);
   for (const id of ['result', 'combine', 'export', 'pick', 'region', 'finish', 'photoOpen', 'project', 'uniform', 'smooth']) assert.ok(layout.includes(`id="${id}"`), id);
 });
-test('only the web page has it: no address and no choice in the apps', () => {
+test('issue 3124: only the web page has it: no address and no choice in the apps', () => {
   assert.match(read('index.html').slice(0, 1500), /data-look-editor-url="\.\/tools\/glb-editor\/"/); assert.doesNotMatch(read('src/index.html'), /look-editor-url/); assert.doesNotMatch(read('scripts/build.mjs'), /glb-editor/);
   assert.match(read('src/app.js'), /createLookEditor\(\{ url: custom \? /); assert.equal(createLookEditor().there, false);
   const texts = edit => { const w = createWardrobe({ edit }); w.enter(); return w.view.options.map(o => o.text); };
   assert.ok(!texts(null).includes('造型編輯')); assert.deepEqual(texts({ there: true, kept: 'Luna', read: async () => null }).slice(-2), ['造型編輯', '改好的造型']);
 });
-test('an edited coach is still that coach by name, and is not one of 我的造型', () => {
+test('issue 3124: an edited coach is still that coach by name, and is not one of 我的造型', () => {
   assert.equal(coachUnder(`阿中${EDITED}`).id, 'man'); assert.equal(coachUnder(`阿中${MINE}`).id, 'man'); assert.equal(isEdited(`阿中${MINE}`), false); assert.equal(callCoach(`阿橘${EDITED}`), '阿橘'); callCoach(null);
   const made = [{ id: 'a', number: 1, coach: 'Luna', worn: true }], w = on => { const r = createWardrobe({ current: () => on, mine: { made, view: { state: 'worn', line: '' }, watch() {} } }); r.enter(); r.choose(r.view.options.findIndex(o => o.text === '我的造型')); return r.view; };
   assert.equal(w(`Luna${MINE}`).options[0].lacks, '穿著'); assert.equal(w(`Luna${EDITED}`).options[0].lacks, undefined, 'the one it was made of can be put on again'); assert.equal(w(`Luna${EDITED}`).note, '現在：Luna・造型編輯');
 });
-test('a picture Luna has on goes into her file before it is opened; nothing else in the file moves', async () => {
+test('issue 3124: a picture Luna has on goes into her file before it is opened; nothing else in the file moves', async () => {
   const part = glb => { const b = Buffer.from(glb), n = b.readUInt32LE(12); return { b, doc: JSON.parse(b.subarray(20, 20 + n)), bin: b.subarray(28 + n) }; }, luna = readFileSync('public/models/luna-v2.glb'), jpg = readFileSync('public/coaches/luna-sporty.jpg');
   const was = part(luna), now = part(await withPicture(luna, 'Body', jpg)), at = now.doc.textures[now.doc.materials.find(m => m.name === 'Body').pbrMetallicRoughness.baseColorTexture.index].source, view = now.doc.bufferViews[now.doc.images[at].bufferView];
   assert.equal(now.b.readUInt32LE(8), now.b.length); assert.equal(now.doc.buffers[0].byteLength, now.bin.length); assert.ok(now.bin.subarray(0, was.bin.length).equals(was.bin)); assert.ok(now.bin.subarray(view.byteOffset, view.byteOffset + view.byteLength).equals(jpg));
   const same = (x, y) => assert.equal(JSON.stringify(x), JSON.stringify(y)); same(now.doc.meshes, was.doc.meshes); same(now.doc.images.filter((_, i) => i !== at), was.doc.images.filter((_, i) => i !== at)); await assert.rejects(withPicture(luna, 'Nobody', jpg), /No picture/);
 });
-test('every word of the editor seen in the app has its English', async t => {
+test('issue 3124: every word of the editor seen in the app has its English', async t => {
   t.after(() => learn(null)); const books = await Promise.all(['editor', 'page', 'devices', 'town'].map(async n => (await import(`../src/devices/language/en/${n}.js`)).default)); learn(...books);
   const stage = layout.slice(layout.indexOf('<div id="regionbar"'), layout.indexOf('<div id="start">')) + layout.slice(layout.indexOf('<div id="angles"'), layout.indexOf('<canvas id="axis"')), HAN = /[\u3400-\u9fff]/, none = [];
   const HIDDEN = ['取樣外圍顏色', '匯入照片取色', '均勻填色', '均勻附近顏色', '照片貼到選區', '編輯網格', '完成', '俯視', '斜視']; // not in the app, or called otherwise there (WORDS)
