@@ -21,6 +21,7 @@ export function editorMenu(doc) {
   menu.setAttribute('aria-label', '更多工具'); tabs.setAttribute('role', 'tablist'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'app-menu');
   // A small screen hides the words of these in the editor's own style: each says what it is here.
   for (const [id, text] of Object.entries(NAMES)) { const b = el(doc, id); for (const s of all(b, 'span')) s.remove(); b.append(make('span', { textContent: text })); }
+  one(doc, '.open span').textContent = '開啟模型'; // two pieces in the page: in English they would stand without a space
   const pieces = new Map(MENU.map(({ id, holds }) => [id, holds.map(what => one(doc.body, what))])); // all found before one is moved: 匯出透明背景 lies in the 場景 panel
   for (const { id, text } of MENU) {
     const tab = make('button', { type: 'button', textContent: text }), page = make('div', { id: `app-${id}`, hidden: true }, ...pieces.get(id)); tab.setAttribute('role', 'tab'); page.setAttribute('role', 'tabpanel');

@@ -26,8 +26,8 @@ body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-botto
 .in-app #app-tabs button{flex:1;height:46px;font-size:15px;border-radius:0;border-bottom:2px solid transparent;padding:0 4px}.in-app #app-tabs button.on{background:none;border-bottom-color:var(--mint)}
 .in-app #app-menu :is(button,select,input[type=search]){height:44px;font-size:15px}.in-app #app-menu :is(.wide,.compact){display:inline!important}
 .in-app #app-menu :is(#app-edit,#app-files)>button{width:100%;margin-bottom:8px;background:#1e262e;color:inherit;font-weight:400;justify-content:flex-start}.in-app #app-menu #delete:not(:disabled){color:#ffa69c}.in-app #app-menu :is(#app-edit,#app-files)>label{margin-bottom:8px}
-.in-app #tools{position:static;transform:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;border:0;box-shadow:none;background:none;margin-bottom:14px}.in-app #tools button{background:#1e262e;padding:0 6px;font-size:14px}.in-app #tools button.on{background:#87efcc2b}
-.in-app #app-menu :is(#objects,#settings){display:flex!important;padding:0;overflow:visible}.in-app #settings small{font-size:13px}
+.in-app #tools{position:static;transform:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;padding:0;border:0;box-shadow:none;background:none;margin-bottom:14px}.in-app #tools button{background:#1e262e;padding:0 6px;font-size:14px}.in-app #tools button.on{background:#87efcc2b}
+.in-app #app-menu :is(#objects,#settings){display:flex!important;padding:0;overflow:visible}.in-app #settings small{font-size:13px}.in-app #app-menu .row:has(#solo){flex-wrap:wrap;overflow:visible}
 .in-app #app-menu label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
 .in-app #app-menu label select{width:auto!important;flex:1;max-width:62%;min-width:0;background:#0f151b;border:1px solid #333f49;border-radius:8px}.in-app #app-menu label input[type=range]{flex:1;width:auto;max-width:62%;min-width:0;height:30px}.in-app #app-menu input[type=checkbox]{width:24px;height:24px}
 .in-app #anim{position:static;max-width:none;background:none;padding:0;gap:8px}.in-app #anim select{flex:1;min-width:0;max-width:none}.in-app #anim input{flex:1;min-width:0;width:auto;height:30px}.in-app #anim button{width:44px}
@@ -60,4 +60,4 @@ body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-botto
  .in-app #app-menu{right:auto;width:var(--side);top:calc(112px + env(safe-area-inset-top,0px));height:auto;border-right:1px solid var(--line)}
  .in-app #photoCanvas{max-height:170px}
 }
-@media(max-width:380px){.in-app #angles button{padding:0 5px;font-size:13px}.in-app header button{padding:0 9px;font-size:14px}.in-app header{gap:5px}#app-title{font-size:14px}}
+@media(max-width:380px){.in-app #angles{flex-wrap:nowrap;gap:0;padding:4px;overflow-x:auto}.in-app #angles button{flex:none;padding:0 3px;font-size:13px}.in-app header button{padding:0 9px;font-size:14px}.in-app header{gap:5px}#app-title{font-size:14px}}

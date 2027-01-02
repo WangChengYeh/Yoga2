@@ -74,7 +74,7 @@ test('issue 3124: a picture Luna has on goes into her file before it is opened; 
 test('issue 3124: every word of the editor seen in the app has its English', async t => {
   t.after(() => learn(null)); const books = await Promise.all(['editor', 'page', 'devices', 'town'].map(async n => (await import(`../src/devices/language/en/${n}.js`)).default)); learn(...books);
   const stage = layout.slice(layout.indexOf('<header>'), layout.indexOf('<div id="start">')) + layout.slice(layout.indexOf('<div id="angles"'), layout.indexOf('<footer>')) + layout.slice(layout.indexOf('<dialog id="guide"'), layout.indexOf('</dialog>')), HAN = /[\u3400-\u9fff]/, none = [];
-  const HIDDEN = ['選區', '匯入照片取色', '均勻填色', '均勻附近顏色', '照片貼到選區', '完成', '檢視面板', '物件與設定', '場景', '關閉面板', '另存', '另存 GLB (⌘/Ctrl S)']; // not in the app, or called otherwise there (WORDS)
+  const HIDDEN = ['選區', '開啟', '匯入照片取色', '均勻填色', '均勻附近顏色', '照片貼到選區', '完成', '檢視面板', '物件與設定', '場景', '關閉面板', '另存', '另存 GLB (⌘/Ctrl S)']; // not in the app, or called otherwise there (WORDS)
   for (const [, text, attribute] of stage.matchAll(/>([^<>]+)<|(?:title|aria-label)="([^"]+)"/g)) { const s = (text || attribute).trim(); if (HAN.test(s) && !HIDDEN.includes(s) && HAN.test(tr(s))) none.push(s); }
   // What editor.js says on its own, without files, scripts, parts moved or the view's settings.
   const painting = script.slice(script.indexOf('let regionMode='), script.indexOf('// A script selects UVs')).replaceAll("'目前已有填色。請先另存 GLB，再開啟副本編輯其他材質。'", '').replaceAll("'填補完成，按右上角「另存 GLB」儲存副本。'", '');
