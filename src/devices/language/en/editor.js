@@ -1,6 +1,12 @@
 // The English of 「造型編輯」 (flow/look-editor.js): the words of the editor as the app shows it (tools/glb-editor: layout.html and editor.js) and the app's own round it.
 // tests/look-editor.test.js finds a word of it that has none.
 export default {
+  '顯示選區輪廓': 'Show selection outline',
+  '不透明度': 'Opacity',
+  '線寬': 'Line width',
+  '匯入照片': 'Import photo',
+  '線框不透明度': 'Wireframe opacity',
+  '透明線框疊圖 (W)': 'Transparent wireframe overlay (W)',
   '造型編輯': 'Edit look', '・造型編輯': ' · Edited look', '圈範圍、貼照片': 'Mark a part, add a photo', '改好的造型': 'Edited look', '正在打開「造型編輯」…': 'Opening “Edit look”…', '離開': 'Leave', '穿上': 'Wear it', '匯出': 'Export', '匯出 GLB': 'Export GLB',
   '穿上改好的造型了。': 'Your edited look is on.', '改好的造型沒有穿上，請再試一次。': 'The edited look didn’t go on. Please try again.', '改好的造型沒有穿上，從「改好的造型」再按一次。': 'The edited look didn’t go on. Tap “Edited look” to try again.', '「造型編輯」沒有打開，網路好一點再試一次。': '“Edit look” didn’t open. Try again on a better connection.',
   '改好的還沒穿上，離開就不見了。再按一次「離開」就離開。': 'You haven’t worn this edit yet, and leaving loses it. Tap “Leave” again to leave.', '正在穿上…': 'Putting it on…', '沒有穿上，請再試一次。': 'It didn’t go on. Please try again.', '沒有存成，請再試一次。': 'It wasn’t saved. Please try again.', 'GLB 在「下載」裡。': 'The GLB is in your downloads.',

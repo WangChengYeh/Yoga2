@@ -46,7 +46,7 @@ function init(){
  if(renderer)return;
  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{throw Error('無法啟用 WebGL 2。請用支援硬體加速的 Chrome 或 Safari 開啟。')}
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));setupEditor();controls=new OrbitControls(cam,canvas);
- controls.enableDamping=true;controls.dampingFactor=.14;controls.autoRotateSpeed=1.25;controls.zoomToCursor=true;
+ controls.enableDamping=false;controls.autoRotateSpeed=1.25;controls.zoomToCursor=false;
  controls.addEventListener('change',()=>{dirty=true;$$('[data-v]').forEach(b=>b.classList.remove('on'))});
  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();
  resize();requestAnimationFrame(frame);
@@ -88,13 +88,53 @@ function fit(o=root,direction=cam.position.clone().sub(controls.target)){
  controls.update();dirty=true;
 }
 function view(n){fit(root,vec(...targets[n]));$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===n))}
+// Render a separate wire mesh over the original textured surface.
+const wireOverlays=new Map(),wireMaterials=new Map();
+function clearWireOverlay(){
+ for(const overlay of wireOverlays.values()){overlay.removeFromParent();overlay.material.dispose()}
+ wireOverlays.clear();
+ for(const [mat,state] of wireMaterials){
+  mat.polygonOffset=state.enabled;mat.polygonOffsetFactor=state.factor;mat.polygonOffsetUnits=state.units;
+ }
+ wireMaterials.clear();
+}
+function syncWireOverlay(){
+ const enabled=isOn('wire');
+ id('wireControls').hidden=!enabled;
+ if(!enabled){if(wireOverlays.size)clearWireOverlay();return}
+ const opacity=+id('wireOpacity').value/100;
+ id('wireValue').textContent=Math.round(opacity*100)+'%';
+ for(const {o} of items){
+  if(!o.isMesh)continue;
+  for(const mat of [o.material].flat()){
+   if(!mat||wireMaterials.has(mat))continue;
+   wireMaterials.set(mat,{enabled:mat.polygonOffset,factor:mat.polygonOffsetFactor,units:mat.polygonOffsetUnits});
+   mat.polygonOffset=true;mat.polygonOffsetFactor=1;mat.polygonOffsetUnits=1;
+  }
+  let overlay=wireOverlays.get(o);
+  if(!overlay){
+   const mat=new T.MeshBasicMaterial({color:0x42f5b9,wireframe:true,transparent:true,opacity,
+    depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide});
+   if(o.isSkinnedMesh){
+    overlay=new T.SkinnedMesh(o.geometry,mat);overlay.bindMode=o.bindMode;overlay.bind(o.skeleton,o.bindMatrix);
+   }else if(o.isInstancedMesh){
+    overlay=new T.InstancedMesh(o.geometry,mat,o.count);overlay.instanceMatrix=o.instanceMatrix;
+   }else overlay=new T.Mesh(o.geometry,mat);
+   overlay.morphTargetInfluences=o.morphTargetInfluences;
+   overlay.raycast=()=>{};overlay.renderOrder=10;overlay.frustumCulled=false;
+   o.add(overlay);wireOverlays.set(o,overlay);
+  }
+  overlay.material.opacity=opacity;
+ }
+}
+id('wireOpacity').oninput=()=>{syncWireOverlay();dirty=true};
 function style(){
  if(regionMode)flag('spin',false);
  const bg=id('bg').value;scene.background=new T.Color({dark:0x202932,light:0xcfd4db,white:0xffffff,green:0xe7eee8}[bg]);
  const k=id('light').value/100;fill.intensity=1.48*k;key.intensity=1.52*k;rim.intensity=1.05*k;scene.environmentIntensity=.26*k;
  cam.fov=+id('fov').value;cam.updateProjectionMatrix();controls.autoRotate=isOn('spin');
  if(grid)grid.visible=isOn('grid');if(bones)bones.visible=id('bones').checked;
- for(const {o} of items)for(const mat of [o.material].flat())if(mat&&'wireframe' in mat)mat.wireframe=isOn('wire');
+ syncWireOverlay();
  dirty=true;
 }
 function panel(show){aside.hidden=!show;flag('panel',show);resize()}
@@ -190,6 +230,7 @@ async function load(file){
   });lights.forEach(o=>o.removeFromParent());
   const box=bounds(model),size=box.getSize(vec()),len=size.length(),center=box.getCenter(vec());
   if(!rows.length||!Number.isFinite(len)||len<=0){dispose(model);throw Error('找不到可檢視的網格。')}
+  clearSelectionOverlay();clearWireOverlay();
   if(root){scene.remove(root,grid);if(bones){scene.remove(bones);bones.dispose()}mixer?.stopAllAction();dispose(root);dispose(grid)}
   newDocument(bytes,json);kept=false;root=model;scene.add(root);scale=len;filename=file.name;stamp=[file.size,rows.length,total,joints.size,...rows.map(r=>r.label)].join('|');
   const counts=new Map(),seen=new Map();for(const v of rows)counts.set(v.label,(counts.get(v.label)||0)+1);
@@ -524,12 +565,61 @@ on('export',()=>exportModel().catch(err=>{console.error(err);notice('另存失�
 // A read-only triangle selection, drawn separately from the model and its materials.
 let regionMode='',stroke=null,marks=[],markDirty=false;
 const trace=id('trace'),ink=trace.getContext('2d'),selectedFaces=new Map();
+// Keep model zoom available while the selection canvas is above the view.
+trace.addEventListener('wheel',e=>{
+ e.preventDefault();
+ canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,
+  clientX:e.clientX,clientY:e.clientY,deltaX:e.deltaX,deltaY:e.deltaY,deltaZ:e.deltaZ,
+  deltaMode:e.deltaMode,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey}));
+},{passive:false});
+
 function coord(e){
  const b=trace.getBoundingClientRect();return [Math.max(0,Math.min(b.width-1,e.clientX-b.left)),Math.max(0,Math.min(b.height-1,e.clientY-b.top))];
 }
 function cancelStroke(){stroke=null;ink.clearRect(0,0,trace.width,trace.height)}
+// The selection is stored in texture coordinates. Draw those exact texels on
+// the surface so point growth remains visible even without a selected face.
+let selectionOverlay=null,selectionTexture=null,selectionOwner=null;
+function clearSelectionOverlay(){
+ if(selectionOverlay){selectionOverlay.removeFromParent();selectionOverlay.material.dispose()}
+ selectionTexture?.dispose();selectionOverlay=selectionTexture=selectionOwner=null;
+}
+function syncSelectionOverlay(){
+ id('selectionDisplay').hidden=!clothSelection.size;
+ if(!cloth||!clothSelection.size){clearSelectionOverlay();return}
+ const owner=cloth.torso.o;
+ if(selectionOwner!==owner||selectionTexture?.image.width!==width){
+  clearSelectionOverlay();
+  const pixels=new Uint8Array(width*width*4);
+  selectionTexture=new T.DataTexture(pixels,width,width,T.RGBAFormat);
+  selectionTexture.colorSpace=T.SRGBColorSpace;
+  selectionTexture.minFilter=T.LinearFilter;selectionTexture.magFilter=T.LinearFilter;
+  selectionTexture.generateMipmaps=false;selectionTexture.flipY=false;
+  const mat=new T.MeshBasicMaterial({map:selectionTexture,transparent:true,depthWrite:false,
+   side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  if(owner.isSkinnedMesh){
+   selectionOverlay=new T.SkinnedMesh(owner.geometry,mat);
+   selectionOverlay.bindMode=owner.bindMode;selectionOverlay.bind(owner.skeleton,owner.bindMatrix);
+  }else selectionOverlay=new T.Mesh(owner.geometry,mat);
+  selectionOverlay.morphTargetInfluences=owner.morphTargetInfluences;
+  selectionOverlay.raycast=()=>{};selectionOverlay.renderOrder=11;selectionOverlay.frustumCulled=false;
+  owner.add(selectionOverlay);selectionOwner=owner;
+ }
+ const pixels=selectionTexture.image.data,outline=id('outlineToggle').checked;
+ const alpha=Math.round(+id('outlineOpacity').value*2.55),line=+id('outlineWidth').value;
+ pixels.fill(0);
+ for(const p of clothSelection){
+  const x=p%width;
+  const edge=outline&&(!clothSelection.has(p-line)||!clothSelection.has(p+line)||
+   !clothSelection.has(p-line*width)||!clothSelection.has(p+line*width)||x<line||x>=width-line);
+  const k=p*4;pixels[k]=edge?112:51;pixels[k+1]=edge?255:237;pixels[k+2]=edge?168:181;
+  pixels[k+3]=edge?255:alpha;
+ }
+ selectionTexture.needsUpdate=true;dirty=true;
+}
+for(const key of ['outlineToggle','outlineOpacity','outlineWidth'])id(key).oninput=()=>syncSelectionOverlay();
 function updateRegionUI(){
- fabricUI();
+ fabricUI();syncSelectionOverlay();
  let n=0;for(const ids of selectedFaces.values())n+=ids.size;
  id('result').textContent=n?pretty(n)+' 個面 · '+selectedFaces.size+' 個物件':'在模型上拖曳選取';
  id('clearR').disabled=!!trial||(!n&&!clothSelection.size);
@@ -686,10 +776,11 @@ function markFaces(v,faces){
  scene.add(mesh);marks.push({v,mesh,indices,offset:vec(Infinity,0,0)});markDirty=true;
 }
 function refreshMarks(){
+ if(selectionOverlay)selectionOverlay.visible=!trial&&visibleObject(selectionOwner);
  if(!marks.length)return;
  root.updateMatrixWorld(true);
  for(const {v,mesh,indices,offset}of marks){
-  mesh.visible=!trial&&!v.deleted&&visibleObject(v.o);
+  mesh.visible=!trial&&!v.deleted&&visibleObject(v.o)&&!(v===cloth?.torso&&clothSelection.size);
   if(!mesh.visible||(!markDirty&&!playing&&!action&&offset.equals(v.delta)))continue;
   const p=mesh.geometry.attributes.position;
   for(let i=0;i<indices.length;i++)v.o.getVertexPosition(indices[i],point).applyMatrix4(v.o.matrixWorld).toArray(p.array,i*3);
@@ -704,6 +795,7 @@ id('sensitivity').oninput=()=>{id('sensitivityValue').textContent=id('sensitivit
 let cloth=null,clothSelection=new Set(),fabricVersion=0,fabricSerial=0,trial=null,writing=false;
 let textureLimit=4096,width=3960, projection=new Map(), paintCandidates=[], selectionHistory=[];
 function freeCloth(){
+ clearSelectionOverlay();
  if(cloth?.cv){cloth.cv.width=1;cloth.cv.height=1}
  width=3960;selectionHistory=[];paintCandidates=[];projection.clear();cloth=null;clothSelection.clear();fabricVersion=fabricSerial=0;
 }
@@ -951,8 +1043,9 @@ function projectColors(record){
  if(!record.xy){
   record.xy=new Float32Array(loc.length*2);
   let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+  const useUV=loc.some(p=>!projection.has(p));
   for(let i=0;i<loc.length;i++){
-   const p=projection.get(loc[i]);if(!p)continue;
+   const p=useUV?[loc[i]%width,Math.floor(loc[i]/width)]:projection.get(loc[i]);
    l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,p[1]);b=Math.max(b,p[1]);
    record.xy[2*i]=p[0];record.xy[2*i+1]=p[1];
   }
@@ -1061,6 +1154,25 @@ trace.addEventListener('pointerdown',e=>{
  loadTextile();
  const x=Math.min(width-1,Math.max(0,Math.floor(hit.uv.x*width))),y=Math.min(width-1,Math.max(0,Math.floor(hit.uv.y*width)));
  const change={added:[],removed:[]};let addedTotal=0;
+ // Clicking an already selected triangle removes that triangle's selected texels.
+ // Shift and the add mode continue to grow the selection.
+ if(clothSelection.has(y*width+x)&&!e.shiftKey&&!e.altKey&&id('combine').value==='replace'&&!id('growConnected').checked){
+  const uv=hit.object.geometry.attributes.uv;
+  const [A,B,C]=[hit.face.a,hit.face.b,hit.face.c].map(i=>[uv.getX(i)*width,uv.getY(i)*width]);
+  const den=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);
+  if(Math.abs(den)>1e-8){
+   const x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0]))),x1=Math.min(width-1,Math.ceil(Math.max(A[0],B[0],C[0])));
+   const y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1]))),y1=Math.min(width-1,Math.ceil(Math.max(A[1],B[1],C[1])));
+   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+    const p=j*width+i;if(!clothSelection.has(p))continue;
+    const b=((i-A[0])*(C[1]-A[1])-(j-A[1])*(C[0]-A[0]))/den;
+    const c=((j-A[1])*(B[0]-A[0])-(i-A[0])*(B[1]-A[1]))/den;
+    if(b>=-1e-6&&c>=-1e-6&&b+c<=1.000001){clothSelection.delete(p);change.removed.push(p)}
+   }
+  }
+  selectionHistory.push(change);updateRegionUI();dirty=true;return;
+ }
+
  const connected=id('growConnected').checked, radius=connected?width*2:+id('growSize').value;
  for(let iteration=0;iteration<(connected?1:Math.max(1,Math.min(10,Math.floor(+id('growLoops').value||10))));iteration++){
  let seed=y*width+x;
