@@ -88,13 +88,53 @@ function fit(o=root,direction=cam.position.clone().sub(controls.target)){
  controls.update();dirty=true;
 }
 function view(n){fit(root,vec(...targets[n]));$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===n))}
+// Render a separate wire mesh over the original textured surface.
+const wireOverlays=new Map(),wireMaterials=new Map();
+function clearWireOverlay(){
+ for(const overlay of wireOverlays.values()){overlay.removeFromParent();overlay.material.dispose()}
+ wireOverlays.clear();
+ for(const [mat,state] of wireMaterials){
+  mat.polygonOffset=state.enabled;mat.polygonOffsetFactor=state.factor;mat.polygonOffsetUnits=state.units;
+ }
+ wireMaterials.clear();
+}
+function syncWireOverlay(){
+ const enabled=isOn('wire');
+ id('wireControls').hidden=!enabled;
+ if(!enabled){if(wireOverlays.size)clearWireOverlay();return}
+ const opacity=+id('wireOpacity').value/100;
+ id('wireValue').textContent=Math.round(opacity*100)+'%';
+ for(const {o} of items){
+  if(!o.isMesh)continue;
+  for(const mat of [o.material].flat()){
+   if(!mat||wireMaterials.has(mat))continue;
+   wireMaterials.set(mat,{enabled:mat.polygonOffset,factor:mat.polygonOffsetFactor,units:mat.polygonOffsetUnits});
+   mat.polygonOffset=true;mat.polygonOffsetFactor=1;mat.polygonOffsetUnits=1;
+  }
+  let overlay=wireOverlays.get(o);
+  if(!overlay){
+   const mat=new T.MeshBasicMaterial({color:0x42f5b9,wireframe:true,transparent:true,opacity,
+    depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide});
+   if(o.isSkinnedMesh){
+    overlay=new T.SkinnedMesh(o.geometry,mat);overlay.bindMode=o.bindMode;overlay.bind(o.skeleton,o.bindMatrix);
+   }else if(o.isInstancedMesh){
+    overlay=new T.InstancedMesh(o.geometry,mat,o.count);overlay.instanceMatrix=o.instanceMatrix;
+   }else overlay=new T.Mesh(o.geometry,mat);
+   overlay.morphTargetInfluences=o.morphTargetInfluences;
+   overlay.raycast=()=>{};overlay.renderOrder=10;overlay.frustumCulled=false;
+   o.add(overlay);wireOverlays.set(o,overlay);
+  }
+  overlay.material.opacity=opacity;
+ }
+}
+id('wireOpacity').oninput=()=>{syncWireOverlay();dirty=true};
 function style(){
  if(regionMode)flag('spin',false);
  const bg=id('bg').value;scene.background=new T.Color({dark:0x202932,light:0xcfd4db,white:0xffffff,green:0xe7eee8}[bg]);
  const k=id('light').value/100;fill.intensity=1.48*k;key.intensity=1.52*k;rim.intensity=1.05*k;scene.environmentIntensity=.26*k;
  cam.fov=+id('fov').value;cam.updateProjectionMatrix();controls.autoRotate=isOn('spin');
  if(grid)grid.visible=isOn('grid');if(bones)bones.visible=id('bones').checked;
- for(const {o} of items)for(const mat of [o.material].flat())if(mat&&'wireframe' in mat)mat.wireframe=isOn('wire');
+ syncWireOverlay();
  dirty=true;
 }
 function panel(show){aside.hidden=!show;flag('panel',show);resize()}
@@ -190,6 +230,7 @@ async function load(file){
   });lights.forEach(o=>o.removeFromParent());
   const box=bounds(model),size=box.getSize(vec()),len=size.length(),center=box.getCenter(vec());
   if(!rows.length||!Number.isFinite(len)||len<=0){dispose(model);throw Error('找不到可檢視的網格。')}
+  clearWireOverlay();
   if(root){scene.remove(root,grid);if(bones){scene.remove(bones);bones.dispose()}mixer?.stopAllAction();dispose(root);dispose(grid)}
   newDocument(bytes,json);kept=false;root=model;scene.add(root);scale=len;filename=file.name;stamp=[file.size,rows.length,total,joints.size,...rows.map(r=>r.label)].join('|');
   const counts=new Map(),seen=new Map();for(const v of rows)counts.set(v.label,(counts.get(v.label)||0)+1);
