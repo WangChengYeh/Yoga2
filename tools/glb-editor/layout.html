@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; font-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; font-src data:">
 <title>GLB Editor · 本機模型編輯器</title>
 <style>
 :root{color-scheme:dark;--mint:#88efcc;--line:#2b343d;--dim:#9daab6;--panel:#161c23;--bg:#0f141a;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;color:#eef4f7}
@@ -62,7 +62,7 @@ aside{width:312px}#export svg{width:16px}
 <div class="row loaded" id="history">
 <button id="undo" title="復原 (⌘/Ctrl Z)" data-i="undo" disabled></button><button id="redo" title="重做 (⌘/Ctrl Shift Z)" data-i="redo" disabled></button></div>
 <button id="help" title="操作說明 (?)" aria-label="操作說明" data-i="help"></button><button id="png" class="loaded" data-i="camera" title="匯出 PNG"><span class="wide">匯出 PNG</span></button>
-<button id="panel" class="loaded" title="物件與設定" data-i="panel"><span class="wide">檢視面板</span></button><button class="open border" data-i="folder" title="開啟 GLB"><span>開啟<span class="compact">模型</span></span></button><button id="export" class="loaded primary" data-i="download" title="另存 GLB (⌘/Ctrl S)">另存<span class="compact"> GLB</span></button></header>
+<button id="panel" class="loaded" title="物件與設定" data-i="panel"><span class="wide">檢視面板</span></button><button id="runScript" class="border" title="選擇腳本及其模型與照片">執行腳本</button><button class="open border" data-i="folder" title="開啟 GLB"><span>開啟<span class="compact">模型</span></span></button><button id="export" class="loaded primary" data-i="download" title="另存 GLB (⌘/Ctrl S)">另存<span class="compact"> GLB</span></button></header>
 <main>
 <section id="stage">
 <canvas id="view" aria-label="3D 模型檢視區"></canvas>
@@ -126,6 +126,6 @@ aside{width:312px}#export svg{width:16px}
 <dialog id="guide"><div class="row"><strong>操作說明</strong><div class="spacer"></div><button id="done" data-i="close" title="關閉說明"></button></div>
 <p>表面選區<span><kbd>B</kbd> 框選　<kbd>L</kbd> 套索</span></p><small>拖曳選取可見的三角面。Shift 加選，Option / Alt 減選。按完成後可旋轉查看，Esc 清除。圈選後按「取樣外圍顏色」或「匯入照片取色」並點選照片，檢查預覽與強度，按「填補」後再另存 GLB。支援 具有 UV 的網格。底模初始為單色，可先用色票試填，再用外圍色還原。移動與刪除操作以整個物件為單位。</small><p>選取或移動<span><kbd>V</kbd> 選取　<kbd>M</kbd> 移動</span></p><p>刪除物件<span><kbd>Delete</kbd> 或 <kbd>⌫</kbd></span></p><p>復原與重做<span>⌘ / Ctrl + Z　加 Shift 重做</span></p><p>另存為 GLB<span>⌘ / Ctrl + S</span></p><p>旋轉模型視角<span>左鍵拖曳或單指滑動</span></p><p>移動畫面<span>右鍵拖曳或雙指滑動</span></p><p>放大與縮小<span>滾輪或雙指縮放</span></p><p>選取物件<span>點一下模型或清單</span></p><p>聚焦物件<span>雙擊模型或 <kbd>F</kbd></span></p><p>還原全景<span><kbd>R</kbd></span></p><p>線框與格線<span><kbd>W</kbd>　<kbd>G</kbd></span></p><p>開啟檔案<span><kbd>O</kbd></span></p>
 <hr><small>選好物件後，拖曳彩色軸線或輸入位移。編輯以各網格為單位，移動會寫入頂點，骨架保持原位。刪除表面可能留下空洞，不會自動補面。</small><small>眼睛按鈕只影響檢視。另存會保留隱藏的物件，排除已刪除的物件。檢視設定 JSON 不含模型修改。支援內嵌資源的標準 GLB 2.0。若模型含動畫，左上方會出現播放控制。</small><small>Powered by Three.js · MIT</small></dialog>
-<input type="file" id="choose" accept=".glb,model/gltf-binary" hidden><input type="file" id="config" accept=".json" hidden>
+<input type="file" id="scriptFiles" accept=".js,.mjs,.glb,.jpg,.jpeg,.png,.webp" multiple hidden><input type="file" id="choose" accept=".glb,model/gltf-binary" hidden><input type="file" id="config" accept=".json" hidden>
 <script>/*APP*/</script>
 </body></html>

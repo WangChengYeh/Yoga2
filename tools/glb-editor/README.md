@@ -89,3 +89,17 @@ Face 的材質。沒有這些名稱時會處理具有 UV0 的不透明基色貼�
 這個流程處理 UV 島接縫，會保留網格、UV 和其他材質。它不會辨識照片中的部位、
 移除模型上的物件，或自動上傳到商店。已烘焙在同一 UV 島內的照片邊界需要
 先用照片貼合工具指定選區。驗證零錯誤代表格式通過檢查，視覺品質仍需依模型檢視。
+
+## HTML 執行 JavaScript 腳本
+
+先執行 `npm ci && npm run build`，以 Chrome 開啟
+`dist/GLB-Editor.html`。按「執行腳本」，同時選擇一支可信任的
+`*.glb-task.js`、GLB 和照片。瀏覽器只會讀取你選取的檔案。
+腳本會依序載入模型、選取 UV 區域、貼照片、套用並下載 GLB。
+腳本範例在 `examples/photo-task.glb-task.js`，請依模型調整材質索引及 UV 頂點。
+
+腳本匯出前會用 Khronos glTF Validator 檢查完整 GLB，發現錯誤時停止下載。
+格式警告可由 `await exportGLB('result.glb')` 的回傳值取得。
+原始網格、UV、骨骼與動畫保留。UV 座標以貼圖左上角為原點。
+同一材質可重複呼叫 selectUV、project、apply 以處理多個區域。
+視覺品質仍需檢視。瀏覽器會要求確認執行腳本，請只執行可信任的檔案。

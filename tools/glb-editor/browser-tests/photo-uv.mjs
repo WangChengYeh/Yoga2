@@ -90,5 +90,27 @@ try{
  await page.locator('#choose').setInputFiles(out);
  await page.waitForFunction(()=>document.title.includes('edited.glb'));
  assert.deepEqual(errors,[]);
- console.log('Chrome UV photo projection, feather, export and reload passed; '+changed+' texels changed.');
+ // Execute the same JavaScript API exposed by the offline HTML.
+ const scripted=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+ scripted.on('pageerror',e=>errors.push(e.message));
+ scripted.on('dialog',d=>d.accept());
+ scripted.on('console',m=>{if(m.type()==='error')console.error('script console',m.text())});
+ await scripted.goto(pathToFileURL(app).href);
+ const scriptPath=path.join(dir,'task.glb-task.js');
+ await writeFile(scriptPath,`export default async function({open,selectUV,loadPhoto,project,apply,exportGLB}){
+  await open('plane.glb');
+  selectUV({material:0,polygon:[[.25,.25],[.75,.25],[.75,.75],[.25,.75]]});
+  await loadPhoto('photo.png');project({feather:3});apply();await exportGLB('scripted.glb');
+ }`.replaceAll(/\.(\d+)/g,'0.$1'));
+ const scriptedDownload=scripted.waitForEvent('download');
+ await scripted.locator('#scriptFiles').setInputFiles([scriptPath,model,photoPath]);
+ const sd=await scriptedDownload.catch(async e=>{console.error('toast',await scripted.locator('#toast').textContent());throw e});const scriptedPath=path.join(dir,'scripted.glb');await sd.saveAs(scriptedPath);
+ const scriptedResult=unpack(await readFile(scriptedPath));
+ assert.deepEqual(scriptedResult.doc.meshes,src.doc.meshes);
+ assert.deepEqual(scriptedResult.doc.accessors,src.doc.accessors);
+ assert.deepEqual(pixel(scriptedResult.png,0,0),base);
+ assert.notDeepEqual(pixel(scriptedResult.png,64,64),base);
+ assert.deepEqual(errors,[]);
+ await scripted.close();
+ console.log('Chrome UV photo projection, scripted workflow, export and reload passed; '+changed+' texels changed.');
 }finally{await browser?.close();await rm(dir,{recursive:true,force:true})}
