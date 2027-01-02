@@ -1,6 +1,6 @@
 // 夜總會: Art Deco neon dance club on the town map — midnight indigo walls, gold pilasters, glowing equalizer windows, marquee awning, and a rooftop disco ball.
 import * as THREE from 'three';
-import { box, pane, V, B, rod, roof, W, D } from './kit.js?v=0.21.35';
+import { box, pane, V, B, rod, roof, W, D } from './kit.js?v=0.21.36';
 
 export default function nightclubBuilding(paint) {
   const g = new THREE.Group(), h = 2.8, z = -.3, w = W - .36, d = D - .56, front = z + d / 2, back = z - d / 2;
