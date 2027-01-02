@@ -3,7 +3,7 @@
 // - When a model also carries J3b morph targets (viseme_ee, viseme_oh, viseme_ou, mouthSmile, mouthNarrow),
 //   drives ONE single vowel viseme per syllable within ChatGPT's verified bounds, never mixing unverified vowel combinations,
 //   and ends each frame with mouth.js keepLipLoop(): the same rule as talking, the lips' loop keeps its length.
-import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.34';
+import { createMouthMotion, SYLLABLES_A_SECOND, CLOSE_SECONDS } from './mouth.js?v=0.21.35';
 
 const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()·—\-♪★]/;
 const EXTRA = ['viseme_ee', 'viseme_oh', 'viseme_ou', 'mouthSmile'];
