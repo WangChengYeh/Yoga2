@@ -14,7 +14,8 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
   const rows = mesh.geometry.userData.lunaC8;
   const base = rows && p.array.slice(), normals = rows && n.array.slice();
   // Compare against the same upper body in both the standing and bent poses.
-  const sport = print(p) === "a9a4c40f";
+  const local3088 = print(p) === "73dae97f";
+  const sport = local3088 || print(p) === "a9a4c40f";
   mesh.geometry.userData.sport01 = sport;
   const offsets = (key) => new Map(sport ? SPORT_BIND[key].map(([i,...v]) => [i,v]) : []);
   const positions = offsets("position"), normalsJ4 = offsets("normal");
@@ -126,6 +127,25 @@ export function prepareStandingC5(model, prepare, original, treeSweep) {
       for (let j = 0; j < 3; j++) attr.setComponent(i, j, attr.getComponent(i, j) + w * (start[j] - target[j]));
     }
     applyC9({ p,n,base,rows,bends:pose.bends,lesson:args[1],smooth:x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t);} });
+    if (local3088) {
+      const ease = t => t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
+      if (args[1] === 'y1-tree') {
+        for (const [side, i, j] of [[0,11604,11606],[1,4642,4644]]) {
+          const f = .001*ease((pose.bends[side]-100)/55);
+          p.setXYZ(i,p.getX(i),p.getY(i)+3*f,p.getZ(i)-8*f);
+          p.setXYZ(j,p.getX(j)+(side?6:-6)*f,p.getY(j)+11*f,p.getZ(j)-2*f);
+        }
+      }
+      if (args[1] === 'y1-fold' && pose.lift>50) {
+        for (const [a,b,k] of [[11471,4504,1],[11481,4513,.45],[11462,4490,.45]]) {
+          const f = k*ease((pose.lift-50)/40);
+          for (const i of [a,b]) {
+            const x=n.getX(i)+(i===a ? .21 : -.21)*f, y=n.getY(i)+.12*f, z=n.getZ(i), l=Math.hypot(x,y,z);
+            n.setXYZ(i,x/l,y/l,z/l);
+          }
+        }
+      }
+    }
     return result;
   }
   drive.reset = () => {

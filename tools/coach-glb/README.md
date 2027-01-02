@@ -67,7 +67,8 @@ App 裡的 Luna 是從上往下一步一步做出來的，最後一列就是現�
 | 歷史 | `face-lab/jaw` | J3b 下巴及唱歌嘴型 | #2980 | `9039e9c6` | `49339a92` |
 | 歷史 | `luna_edges_3009` | 袖口、下襬及褲頭貼圖平順化 | #3009 | `49339a92` | `e6dd4aa8` |
 | 歷史 | `face-lab/lips3001` | 先跑 face-lab/cheek2954，再做嘴型 J4 | #2954、#3001 | `e6dd4aa8` | `7b394136` |
-| **現在** | `body-lab/sport01` | 運動服沿用花瓣 01 的身型，保留 J4 頭部 | #3108 | `7b394136` | `886f5e1f` |
+| **現在** | [body-lab/local3088](body-lab/local3088/) | 左下巴法線、短褲前緣和褲口 | #3088 | `886f5e1f` | `2ad40be1` |
+| Sport 01 | `body-lab/sport01` | 運動服沿用花瓣 01 的身型，保留 J4 頭部 | #3108 | `7b394136` | `886f5e1f` |
 
 指紋是 SHA-256 的前 8 碼，全部的在 `public/models/luna-source.json`。`speaking_2223` 是阿中和阿橘的，不是 Luna 的。
 

@@ -6,7 +6,7 @@
   "source_page": "https://github.com/WangChengYeh/Avatar",
   "source_url": "chatgpt_avatar_001_release_1.7_rigged_lit.glb",
   "source_sha256": "99a1069162c8bfc212b820872cf48fceb5d2e346cf358e57b04bcc0dd761fa42",
-  "output_sha256": "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55",
+  "output_sha256": "2ad40be112cbed6d0b30d37dd2be11c71a9f236aa3a0b9cff450a0dc5c02c477",
   "output_bytes": 13205920,
   "triangles": 190259,
   "base_texture_max_size": 4096,
@@ -313,5 +313,10 @@
     "source": "23613c3c0",
     "weights": "tools/coach-glb/body-lab/sport01/weights.json",
     "skin_rows": 604
+  },
+  "luna_3088_finish": {
+    "input_sha256": "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55",
+    "command": "python3 tools/coach-glb/body-lab/local3088/build.py Sport01.glb Luna3088.glb",
+    "runtime": "src/coach/lesson/luna-bend.js"
   }
 }

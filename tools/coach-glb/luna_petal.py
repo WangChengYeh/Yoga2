@@ -15,7 +15,7 @@ from glb_edit import Glb, prim, texels, geo_normals
 from luna_edges_3009.build import rewrite
 
 BASE = Path(__file__).resolve().parents[2] / "public/models/luna-v2.glb"
-SOURCE_SHA = "886f5e1f4d6e521ef0d8bf11b42153716f24603e72b7d0e00803176284022d55"
+SOURCE_SHA = "2ad40be112cbed6d0b30d37dd2be11c71a9f236aa3a0b9cff450a0dc5c02c477"
 J4_SHA = "7b394136313f0ca6d356ad434a863bfd94f04ca2c14d2db8413b1bb539557553"
 
 

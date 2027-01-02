@@ -22,7 +22,11 @@ function data() {
 }
 
 /** The mesh these shapes were made for, by the points they move: any other coach, an older Luna or a changed body has none. */
-const isC9 = hash => hash === 'f97d2f33' || hash === 'a9a4c40f';
+// #3088. Keep the local corrections in the restore set, including the UV splits.
+const CREASE = [4642,4644,11604,11606,11471,4504,11481,4513,11462,4490];
+const NEW_BODY = '73dae97f';
+const isSport = hash => hash === 'a9a4c40f' || hash === NEW_BODY;
+const isC9 = hash => hash === 'f97d2f33' || isSport(hash);
 const POINTS = 18606, PRINT = '69967b9a';
 export function print(position) { let h = 0x811c9dc5; const words = new Uint32Array(position.array.buffer, position.array.byteOffset, position.array.length); for (const i of data().position.at) for (let c = 0; c < 3; c++) h = Math.imul(h ^ words[i * 3 + c], 0x01000193); return (h >>> 0).toString(16); }
 function bodyOf(model) {
@@ -40,7 +44,8 @@ function measured(geometry) {
   const p = P.slice(), n = N.slice(); put(p, position.at, position.to); put(n, normal.at, normal.to);
   const less = (a, b) => a.map((v, i) => v - b[i]), stands = { position: less(own(position.at, P), position.to), normal: less(own(normal.at, N), normal.to) };
   // Keep the outfit changes active even when the standing correction fades.
-  geometry.userData.sport01 = print(geometry.attributes.position) === 'a9a4c40f';
+  geometry.userData.local3088 = print(geometry.attributes.position) === NEW_BODY;
+  geometry.userData.sport01 = isSport(print(geometry.attributes.position));
   if (geometry.userData.sport01) {
     for (const [key, ref, live, neutral] of [['position',position,P,p],['normal',normal,N,n]]) {
       for (const [vertex,...old] of SPORT_BIND[key]) {
@@ -74,6 +79,7 @@ function measured(geometry) {
     if (w > .01) thighPad[+(x<0)].push([i/3, w]);
   }
   const extra = [...c8, ...hem.flat(), ...thighPad.flat()].map(row => row[0]);
+  if (geometry.userData.local3088) extra.push(...CREASE);
   const base = { position: { at: every([at,extra]), to: own(every([at,extra]), p) }, normal: { at: every([turned,extra]), to: own(every([turned,extra]), n) } };
   const size = bent.at.length, seat = new Float32Array(size), cap = new Float32Array(size), open = new Float32Array(size), side = new Uint8Array(size), move = new Float32Array(size * 6);
   for (let k = 0; k < size; k++) {
@@ -111,7 +117,8 @@ export function bendSkin(model, lesson = '', bare = false) {
   const c7 = measured(body.geometry).c7; const sits = smooth((lift - 20) / 62), wide = smooth((legs[0].way.angleTo(legs[1].way) * DEG - 45) / 16), stood = (1 - wide) * (1 - smooth((Math.max(legs[0].bend, legs[1].bend, lift) - (c7 ? 33 : 16)) / (c7 ? 27 : 32)));
   const id = SQUAT.has(lesson) ? 'y1-squat' : lesson, meets = legs.map((l) => (contact[id] ? smooth((l.bend - MEETS[id] + BEFORE) / BEFORE) : 0)), folds = legs.map((l) => (id === 'y1-tree' && l.bend > TREE_FROM ? l.bend : 0));
   const gain = legs.map(l => smooth((l.bend - 15) / 7) * (1 - smooth((l.bend - 25) / 20)));
-  const now = [...gain, sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
+  const crease = id === 'y1-fold' ? smooth((lift - 50) / 40) : 0;
+  const now = [crease, ...gain, sits, wide, stood, legs[0].cap, legs[1].cap, contact[id] ? id : '', ...meets, ...folds].join(), same = now === parts.last; if (same && !bare) return; parts.last = now;
   const P = body.geometry.attributes.position, N = body.geometry.attributes.normal, p = P.array, n = N.array;
   put(p, base.position.at, base.position.to); put(n, base.normal.at, base.normal.to);
   if (sits || wide || legs[0].cap || legs[1].cap) for (let k = 0; k < bent.at.length; k++) {
@@ -144,6 +151,26 @@ export function bendSkin(model, lesson = '', bare = false) {
       }
       const len = Math.hypot(n[i],n[i+1],n[i+2]) || 1;
       for (let a=0; a<3; a++) n[i+a] /= len;
+    }
+  }
+  if (body.geometry.userData.local3088) {
+    // Pull the two corners of the painted edge together on the raised leg.
+    for (let s=0;s<2;s++) if (folds[s]) {
+      const w = smooth((folds[s]-100)/55);
+      p[(s?4642:11604)*3+1] += .003*w;
+      p[(s?4642:11604)*3+2] -= .008*w;
+      const j=(s?4644:11606)*3;
+      p[j] += (s?1:-1)*.006*w;
+      p[j+1] += .011*w;
+      p[j+2] -= .002*w;
+    }
+    if (crease) for (let i=4;i<CREASE.length;i++) {
+      const k=3*CREASE[i], w=crease*(i<6 ? 1 : .45);
+      // Feather the specular edge where the thigh meets the folded trunk.
+      n[k] += (i%2 ? -1 : 1)*w*.21;
+      n[k+1] += w*.12;
+      const len=Math.hypot(n[k],n[k+1],n[k+2]);
+      for(let c=0;c<3;c++) n[k+c] /= len;
     }
   }
   if (!same) P.needsUpdate = N.needsUpdate = true; // she holds still: nothing goes to the graphics card
