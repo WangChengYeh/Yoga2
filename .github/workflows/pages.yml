@@ -65,6 +65,30 @@ jobs:
 
   # The whole app in a browser, pictures, the skin point by point: after the merge, on main. Nobody waits for it; what it
   # finds is put right next.
+  # 「造型編輯」, every tool used in the app's own page (issue 3124). A job of its own: it draws the coach a few hundred times without a graphics card.
+  look-editor:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:look-editor
+      - name: Keep its pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: look-editor
+          path: |
+            test-results/look-editor/*.jpg
+            test-results/look-editor/result.json
+          if-no-files-found: ignore
   whole-app:
     if: github.event_name != 'pull_request'
     needs: build

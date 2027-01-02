@@ -1,6 +1,6 @@
 {
   "name": "yoga2-studio",
-  "version": "0.21.35",
+  "version": "0.21.36",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -20,6 +20,7 @@
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
     "test:coach-render": "node scripts/check-coach-render.mjs",
     "test:mirror": "node scripts/check-mirror.mjs",
+    "test:look-editor": "node scripts/check-look-editor.mjs",
     "test:pose-sheet": "node scripts/pose-sheet.mjs",
     "test:android-stress": "node scripts/android-stress.mjs",
     "android-lesson-video": "node scripts/android-lesson-video.mjs",

@@ -175,7 +175,7 @@ id('q').oninput=()=>{const key=id('q').value.trim().toLowerCase();for(const item
 on('solo',()=>{if(sel<0)return;const all=items[sel].o.visible&&items.filter(i=>!i.deleted&&i.o.visible).length===1;items.forEach(({o},i)=>o.visible=!items[i].deleted&&(all||i===sel));sync();if(all)fit();else focus()});
 on('all',()=>{showAll();fit()});on('box',()=>{boxMode=!boxMode;sync()});on('zoom',focus);on('focus',focus);on('home',()=>view('front'));
 $$('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
-for(const n of ['spin','wire','grid'])on(n,()=>{flag(n,!isOn(n));style()});
+for(const n of ['spin','wire','grid'])on(n,()=>{if(n==='spin'&&regionMode)endRegion();flag(n,!isOn(n));style()}); // turning ends the marking, as playing does
 for(const n of ['bg','light','fov','bones'])id(n).oninput=style;
 on('full',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('瀏覽器不支援全螢幕，請使用系統的全螢幕功能。')}});
 const ray=new T.Raycaster();let down;
@@ -194,7 +194,7 @@ on('play',()=>play(!playing));id('clip').onchange=()=>clip(+id('clip').value);
 id('scrub').oninput=()=>{setMode(false);play(false);action.time=Math.min(.999999,id('scrub').value/1000)*action.getClip().duration;mixer.update(0);dirty=true};
 function reset(){
  endRegion();clearMarks();
- moving=false;play(false);if(action)clip(0);
+ moving=false;play(false);clip(0);
  id('bg').value='dark';id('fov').value=36;id('light').value=100;id('alpha').checked=false;id('bones').checked=false;boxMode=false;
  for(const b of ['grid','wire','spin'])flag(b,false);
  controls.enabled=true;controls.reset();sel=-1;showAll();style();view('front');

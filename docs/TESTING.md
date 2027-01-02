@@ -19,6 +19,7 @@ npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓�
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
 npm run test:mirror          # Chrome：相機畫面和它的骨架一起鏡像（issue 1603）
+npm run test:look-editor      # Chrome：走進 Cosplay 館打開「造型編輯」，每個工具都用一次、穿上、換回原來的造型（issue 3124；GitHub 上是自己一個 job，截圖留在 CI；`-- --only=mark` 只跑名字裡有 mark 的）
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
 npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI；改了姿勢由 Claude 看，見 RULES.md「工作方式」第 19 條）
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
