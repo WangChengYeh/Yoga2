@@ -91,6 +91,17 @@ test('issue 2477: the button stands over the card that is open, lower with none;
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /html\[data-talk=press\] \.studio #mic-toggle\{display:none!important\}/); assert.match(css, /html\[data-mv\] body\.practice-fullscreen \.studio \.show-caption\{[^}]*bottom:calc\(var\(--talk-low\) \+ var\(--talk\) \+ 14px\)/); assert.match(css, /:root\{--talk:80px/); assert.match(css, /max-height:480px\)\{:root\{--talk:64px/);
 });
 
+test('issue 2477: on the town\'s map the level panel, there for screen readers only, does not push the button onto a house\'s sign; where it stands there is style.css\'s to say; the coach\'s line still lifts it', () => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height }); let wide = 852, high = 393, me = rect(766, 311, 84, 84);
+  const nodes = new Map([['talk-button', { hidden: true, style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, offsetParent: { getBoundingClientRect: () => rect(0, 0, wide, high) }, getBoundingClientRect: () => me }], ...[['level-panel', rect(416, 64, 20, 12)], ['level-status', rect(414, 94, 24, 136)]].map(([id, r]) => [id, { hidden: false, getClientRects: () => [1], getBoundingClientRect: () => r }])]);
+  const root = { dataset: { levelPhase: 'map' } }, document = { documentElement: root, getElementById: id => nodes.get(id) || null }; let t = 0; const b = setupTalkButton({ document, press: { place: true, state: 'off' }, now: () => t += 1000 }), button = nodes.get('talk-button'), look = () => { b.look(); return [button.style.left, button.style.bottom, button.dataset.side]; };
+  assert.deepEqual(look(), ['', '', 'right'], 'on its side: in the corner, and what it says stands to the left of it');
+  [wide, high, me] = [393, 852, rect(154, 762, 84, 84)]; assert.deepEqual(look(), ['', '', ''], 'upright: in the middle');
+  nodes.set('stage-hint', { hidden: false, getClientRects: () => [1], getBoundingClientRect: () => rect(12, 780, 369, 60) }); assert.deepEqual(look(), ['', '72px', ''], 'over her line');
+  nodes.delete('stage-hint'); root.dataset.levelPhase = 'result'; nodes.get('level-status').getBoundingClientRect = () => rect(12, 740, 369, 40); assert.deepEqual(look(), ['', '112px', ''], 'in a level the panel is seen, and counts');
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'); assert.match(css, /max-width:480px\)\{html\[data-level-phase=map\]\{--talk:64px\}\}/); assert.match(css, /max-height:480px\)\{html\[data-level-phase=map\] \.talk-button\{left:auto;right:/);
+});
+
 /** The real switches of the microphone, the real button and the real conversation. */
 function whole() {
   let c = null, now = 0; const r = room(), nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id, { dataset: {}, on: {}, setAttribute() {}, addEventListener(type, fn) { this.on[type] = fn; } }); return nodes.get(id); }, store = value => ({ value, decided: true, set(v) { this.value = v; } });
