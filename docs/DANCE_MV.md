@@ -42,6 +42,10 @@ node scripts/mv-shots.mjs --coach luna --zoom 1,2 --turn 0,1.15,-1.15 --step .1 
 
 `keyPoses: [['指天', 32.4], …]`（`[動作名稱, 第幾秒]`，照時間排）寫在 `src/shows/nightclub.js` 那首歌的資料裡，跟 `bpm`、`sections`、`lyrics` 放在一起。每個段落至少一個，定格（`freezeBeat`）和結尾一定要有；轉身、踢腿、蹲低、手貼身體的優先。外型的檢查讀它，四位教練都跑，不另外寫檢查。現有八首還沒有，新的歌沒有就不過。外型要修，開 `[ChatGPT]` 的 issue。
 
+### 每首歌有自己的背景（`backdrop`）
+
+每首新歌都必須在 `src/shows/nightclub.js` 宣告自己的 `backdrop`（對應 `src/venues/nightclub.js` 的獨立舞台布景與燈色），而且**照歌切換、不跟著段落內換舞步跳動**；派對模式、App MV 模式與 `scripts/render-dance-mv.mjs` 全部共用同一份 `backdrop` 欄位（客製歌與無歌舞步依 `STYLE_BACKDROP` 對應最接近的背景）。所有背景物件共用舞台、地板與四盞燈（不額外加燈）、放在教練後方通過 `seen()` 鏡頭防遮擋檢查，並透過 `tests/nightclub-backdrops.test.js` 強制驗證。
+
 ---
 
 ## 現有內建歌單與成品總覽（共 10 首原創舞曲）
