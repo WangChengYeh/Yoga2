@@ -44,6 +44,9 @@ export const AGAIN = 150, QUICK = 1000, SLOWEST = 3000, againAfter = quick => Ma
 
 /** Everywhere but in a lesson: this long with no new word, and the sentence is over. */
 export const SETTLE_MS = 1500;
+/** Somebody was heard and everything stands still for them, and no word comes for this long: it is over as if the recogniser had ended it. Google's on a Pixel 7 never
+ *  does: beside a song, 3 of 6 「暫停」 had no words and the MV stood still for more than a minute (0.21.30, 2027-01-02). The words of a real sentence come within 2 s. */
+export const NO_WORDS_MS = 6000;
 /** The button was turned off in the middle of one: this long after that. */
 export const HURRY_MS = 700;
 
@@ -120,7 +123,7 @@ export class Listener {
     if(this.p.now()<(this.notBefore||0)){this.scheduleListen();return;}
     const token=this.p.epoch;let recognition;const finals=new Set(),since=new Map() /* each result's words: when they were first heard */;
     try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
-    const began=this.p.now();let heard=false;
+    const began=this.p.now();let heard=false,unheard=null;
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
     recognition.lang=english()?'en-US':'zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
     const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
@@ -143,7 +146,7 @@ export class Listener {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2||this.alone||this.pressed||this.p.soundsPause?.()===false){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;heard=true;this.inputEvent('speech-start',{native:true});if(!this.mayHear()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2||this.alone||this.pressed||this.p.soundsPause?.()===false){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();if(unheard)this.p.cancelTimer(unheard);unheard=this.p.timer(()=>{unheard=null;if(current()&&this.onsetOnly&&this.p.inputActive)empty(false);},NO_WORDS_MS);}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current()){if(type==='sound-start')heard=true;this.inputEvent(type,{native:true});}};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
