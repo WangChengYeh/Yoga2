@@ -51,7 +51,7 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   | **其他診斷資料** | 執行紀錄、版本、裝置類型、效能紀錄 | App 的設定和狀態 |
 
   回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
-- **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
+- **年齡分級**：照實填，要是 **13+**（ChengYeh 2027-01-02：「要提升到13+」）。Cosplay 館 Luna 的「換衣服」有「01 花瓣胸貼」（胸貼加丁字褲），所以「性或裸露（Sexual Content or Nudity）」填「不常（Infrequent）」，蘋果照這一題就算成 13+（[各題的定義和分級](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)）。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「不常」。送出前看後台算出來的是不是 13+；不是，就在「年齡類別與覆寫」選調高到 13+。截圖和說明不放這套造型。
 - **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
 - **版權**：© 2026 的後面填人自己要公開的名字。

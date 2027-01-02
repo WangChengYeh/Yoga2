@@ -1,9 +1,9 @@
 // 顯示／編輯器的框 (docs/MODULES.md): the GLB Editor (tools/glb-editor/) is a page of its own; here it runs in a frame in a dialog over the whole page, written from
 // its own layout.html and editor.js. The frame may ask nothing of the network (its Content-Security-Policy): what is opened in it stays on the device.
-import { APP_VERSION } from '../../release.js?v=0.21.39';
-import { english, watchPage } from '../language/index.js?v=0.21.39';
-import { el, one } from './dom.js?v=0.21.39';
-import { editorMenu } from './editor-menu.js?v=0.21.39';
+import { APP_VERSION } from '../../release.js?v=0.21.40';
+import { english, watchPage } from '../language/index.js?v=0.21.40';
+import { el, one } from './dom.js?v=0.21.40';
+import { editorMenu } from './editor-menu.js?v=0.21.40';
 
 /** The editor's page for the frame: its own layout, with the app's three (the import map) and its script from the site. base: where tools/glb-editor/ is;
  *  libraries: the page's import map, its addresses whole. */
