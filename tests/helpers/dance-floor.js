@@ -4,9 +4,10 @@ import { dancer } from './dance-body.js';
 import { TEMPOS, danceTime } from '../../src/devices/sound-out/dance-time.js';
 
 const SLIDE = .25 /* m/s a planted foot's ball may drift for a frame */, UNDER = .012 /* m */, FLIP = 7000 /* degrees a second */, FPS = 30;
-export async function dancesOnTheFloor(coach) {
+export async function dancesOnTheFloor(coach, half = null) {
   const body = await dancer(coach), slides = [], under = [], flips = [], claps = [], JOINTS = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'Head', 'Spine2'];
-  for (const style of Object.keys(TEMPOS)) {
+  const styles = Object.keys(TEMPOS).filter((_, i) => half == null || i % 2 === half);
+  for (const style of styles) {
     const time = danceTime(style, 30); let was = null;
     body.frames(style, 30, f => {
       const say = `${style} ${f.move.name}${f.move.mirror ? '~' : ''} ${f.move.count.toFixed(2)}`, now = { feet: {}, joints: JOINTS.map(f.local), d: f.dance, high: f.state.y };
@@ -20,6 +21,6 @@ export async function dancesOnTheFloor(coach) {
     }, { fps: FPS, to: Math.min(30, 27 * time.beat) /* every move once */ });
   }
   // The hands at 輕快舞's grapevine clap and 安打舞's rally.
-  for (const [style, name, count] of [['happy', 'vine', 4], ['hit', 'rally', 3]]) { const time = danceTime(style, 10), part = time.parts.find(p => p.name === name), t = (part.at + count - 1 + .03) * time.beat; let apart = null; body.frames(style, 10, f => { apart ??= f.at('LeftHandMiddle1').distanceTo(f.at('RightHandMiddle1')); }, { fps: 60, from: t, to: t + .02 }); if (!(apart < .13)) claps.push(`${style} ${name}: ${apart?.toFixed(3)} m`); }
+  if (half == null || half === 0) for (const [style, name, count] of [['happy', 'vine', 4], ['hit', 'rally', 3]]) { const time = danceTime(style, 10), part = time.parts.find(p => p.name === name), t = (part.at + count - 1 + .03) * time.beat; let apart = null; body.frames(style, 10, f => { apart ??= f.at('LeftHandMiddle1').distanceTo(f.at('RightHandMiddle1')); }, { fps: 60, from: t, to: t + .02 }); if (!(apart < .13)) claps.push(`${style} ${name}: ${apart?.toFixed(3)} m`); }
   assert.deepEqual(slides, [], 'a standing foot slides'); assert.deepEqual(under, [], 'through the floor'); assert.deepEqual(flips, [], 'a joint flips'); assert.deepEqual(claps, [], 'the hands do not meet');
 }
