@@ -40,14 +40,14 @@ test('issue 227: a dance is one pose after another from the choreography, and sh
   assert.ok(high > .1 && turned > 0, 'hops, and turns all the way round'); close(coach.state.heading, Math.PI / 2); close(coach.state.x, 0); assert.equal(coach.state.y, 0); assert.equal(coach.state.busy, false);
 });
 test('issue 227: the dances by the words they always had', () => {
-  for (const [words, style] of [['跳舞', 'happy'], ['揮手的舞', 'arms'], ['轉圈的舞', 'spin'], ['三振', 'strikeout'], ['安打舞', 'hit'], ['全壘打了', 'homerun'], ['天后勁舞', 'diva'], ['甜心舞', 'sweet'], ['韓系花漾舞', 'kpop'], ['酷帥街舞', 'hiphop'], ['復古放克舞', 'waack'], ['拉丁天后舞', 'latin'], ['冷酷 DJ 卡點舞', 'club'], ['敦煌飛天舞', 'dunhuang']]) assert.deepEqual(parseMovement(words).map(s => s.arguments.style), [style], words);
+  for (const [words, style] of [['跳舞', 'happy'], ['揮手的舞', 'arms'], ['轉圈的舞', 'spin'], ['三振', 'strikeout'], ['安打舞', 'hit'], ['全壘打了', 'homerun'], ['天后勁舞', 'diva'], ['甜心舞', 'sweet'], ['韓系花漾舞', 'kpop'], ['酷帥街舞', 'hiphop'], ['復古放克舞', 'waack'], ['拉丁天后舞', 'latin'], ['冷酷 DJ 卡點舞', 'club'], ['敦煌飛天舞', 'dunhuang'], ['艦長女團舞', 'captain']]) assert.deepEqual(parseMovement(words).map(s => s.arguments.style), [style], words);
   assert.equal(parseMovement('不要三振'), null);
   assert.equal(parseMovement('不要甜心舞'), null);
   assert.equal(parseMovement('不要拉丁舞'), null);
 });
 test('issue 227: small talk with a word from a dance\'s name in it is not an order to dance: it goes to the AI', () => {
   for (const said of ['花開花了', '花开花了', '我喜歡天后', '這間店很復古', '我想學拉丁文', 'I study Latin', '他好酷帥', '我愛吃甜心餅乾', '這首是 K-pop']) assert.equal(parseMovement(said), null, said);
-  for (const [said, style] of [['跳天后', 'diva'], ['跳個拉丁', 'latin'], ['來跳復古放克', 'waack'], ['跳 K-pop', 'kpop'], ['我想看街舞', 'hiphop'], ['韓舞', 'kpop'], ['disco dance', 'waack'], ['可愛舞', 'sweet'], ['跳卡點舞', 'club'], ['跳敦煌舞', 'dunhuang']]) assert.deepEqual(parseMovement(said)?.map(s => s.arguments.style), [style], said);
+  for (const [said, style] of [['跳天后', 'diva'], ['跳個拉丁', 'latin'], ['來跳復古放克', 'waack'], ['跳 K-pop', 'kpop'], ['我想看街舞', 'hiphop'], ['韓舞', 'kpop'], ['disco dance', 'waack'], ['可愛舞', 'sweet'], ['跳卡點舞', 'club'], ['跳敦煌舞', 'dunhuang'], ['跳艦長舞', 'captain']]) assert.deepEqual(parseMovement(said)?.map(s => s.arguments.style), [style], said);
 });
 test('issue 227: told to stop in the middle of a dance: out of it in a third of a second, not in one frame; the feet come down with it', () => {
   const coach = createPlayCoach(); coach.run([checkTool('dance', { style: 'arms', seconds: 10 })]); run(coach, 3); coach.run([checkTool('stop', {})]);

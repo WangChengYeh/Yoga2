@@ -127,4 +127,12 @@ export const ARMS = Object.freeze({
   dhPipaHi: pose({ u: [.68, .74, -.04], f: [-.22, .95, .22], p: FRONT, d: [-.92, .32, .22], hand: 'orchid', wrist: 1.36 }),
   dhPipaPluck: pose({ u: [.56, -.62, .54], f: [-.84, .18, .52], p: IN, d: [-.16, -.96, .22], hand: 'orchid', wrist: 1.32 }),
   dhCloudArc: pose({ u: [.78, -.08, .62], f: [.16, .48, .86], p: UP, d: [.86, .42, .28], hand: 'orchid', wrist: 1.28 }),
+  // 艦長女團舞 (captain): crisp idol hands-on-hips V-elbows, lifted hip-sway elbows, low outward turn-break open palm, sharp cross-torso bass slashes, counterbalance pull, brow captain salute, and eye-contact glare frame.
+  capHip: pose({ from: 'hip', at: [.055, .15, -.05], pole: [1, .05, -.45], p: IN, d: [-.18, -.55, .8], hand: 'flat' }),
+  capLift: pose({ u: [.84, -.48, -.12], f: [-.28, -.78, .52], p: IN, hand: 'loose' }),
+  capSweep: straight([.72, -.68, .18], FRONT, 'flat'),
+  capSlash: pose({ at: [-.22, -.12, .26], pole: [.75, -.55, .15], p: DOWN, d: [-.92, .12, .35], hand: 'flat' }),
+  capPull: straight([.82, -.52, -.22], DOWN, 'flat'),
+  capSalute: pose({ from: 'head', at: [.32, .18, .36], pole: [1, .02, .15], p: DOWN, d: [-.55, .18, .82], hand: 'flat' }),
+  capFrame: pose({ u: [.82, -.22, .36], f: [.42, .66, .62], p: FRONT, hand: 'jazz' }),
 });

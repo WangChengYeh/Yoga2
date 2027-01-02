@@ -18,7 +18,7 @@ import { loadCharacter } from './helpers/character.js';
 const ROOM = { side: 3.05, front: 3.95 };
 
 test('issue 3040: every song and synthetic dance shot stays inside the clear floor room across turns and ignores lesson zoom (0.25x..4x)', () => {
-  assert.equal(nightclub.songs.length, 10);
+  assert.equal(nightclub.songs.length, 11);
   const where = bone => ({ x: .25, y: bone === 'Head' ? 1.52 : .95, z: .18 });
   const synthSongs = Object.keys(TEMPOS).map(style => ({
     id: `synth:${style}`, bpm: TEMPOS[style].bpm, phase: 0, duration: 24, sections: [{ start: 0, end: 24, style }], lyrics: [],

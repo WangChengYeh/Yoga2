@@ -49,6 +49,9 @@ const BANDS = Object.freeze({
   // 敦煌飛天舞 (dunhuang): ethereal D-minor pentatonic Silk Road electro-folk (Dm–Bb–C–Am), deep slow boom kick, temple bells, pipa-like pluck arpeggio, clave & atmospheric pad.
   dunhuang: { chords: [[62, 65, 69], [58, 62, 65], [60, 64, 67], [57, 60, 64]], kick: [0, 2], snare: [2], shaker: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], clave: [1, 3], bass: [[0, 0, 1.6], [2, 7, 1.5]], comp: ['pad', [0], 3.8], arp: [0, 1, 2, 3, 2, 1, 0, 1], lead: 'bell', up: 12,
     tune: [[[0, 2, .9], [1.5, 3, .7], [2.5, 2, 1.2]], [[0, 1, .9], [1.5, 2, .7], [2.5, 3, 1.2]], [[0, 3, .9], [1.5, 2, .7], [2.5, 1, 1.2]], [[0, 2, .9], [1.5, 1, .7], [2.5, 0, 1.3]]] },
+  // 艦長女團舞 (captain): sleek 122 BPM K-pop naval electro-pop anthem (Em–C–G–B), punchy kick/snare, crisp clave & block accents, electric keys + arpeggiated synth & bold brass hook.
+  captain: { chords: [[64, 67, 71], [60, 64, 67], [55, 59, 62], [59, 63, 66]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], clave: [.5, 2.5], block: [1.5, 3.5], bass: [[0, 0, .42], [.75, 0, .34], [1.5, 12, .34], [2, 0, .42], [2.75, 7, .34], [3.5, 12, .34]], comp: ['keys', [0, 2], .35], arp: [0, 2, 1, 3, 2, 1, 3, 2], lead: 'brass', up: 12,
+    tune: [[[0, 2, .4], [.5, 3, .35], [1.5, 2, .4], [2, 1, .5], [3, 2, .6]], [[0, 3, .4], [.75, 2, .35], [1.5, 1, .45], [2.5, 2, .6]], [[0, 2, .4], [.5, 4, .4], [1.5, 3, .4], [2.5, 2, .5], [3, 1, .6]], [[0, 1, .45], [1, 2, .45], [2, 3, .45], [3, 2, .65]]] },
 });
 
 /** The notes of a dance's music, as plain data: [{ at, kind, ... }]; at is seconds from the start. */

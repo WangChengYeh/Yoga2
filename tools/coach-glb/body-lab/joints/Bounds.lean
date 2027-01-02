@@ -2,7 +2,7 @@
 -- against the reviewed motion at each clip and the raw stress at each bend.
 -- d = candidate - reference; a negative delta is an improvement.
 def accepts (clips frames bends axes low high turned stretch rawLow rawHigh peak : Int) : Bool :=
-  decide (clips = 55 ∧ frames = 80797 ∧ bends = 181 ∧ axes = 360 ∧
+  decide (clips = 57 ∧ frames = 84174 ∧ bends = 181 ∧ axes = 360 ∧
     low ≤ 5000 ∧ high ≤ 5000 ∧ turned ≤ 5000 ∧ stretch ≤ 400 ∧
     rawLow ≤ 5000 ∧ rawHigh ≤ 5000 ∧ 0 < peak ∧ peak ≤ 8000)
 
@@ -17,6 +17,8 @@ def expectedClips : List (String × Nat) := [
   ("arm-circles", 1321),
   ("arms", 900),
   ("cactus", 541),
+  ("captain", 900),
+  ("captain-alert", 2477),
   ("city-flow", 2407),
   ("club", 900),
   ("disco-flash", 2449),

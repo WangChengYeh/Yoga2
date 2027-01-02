@@ -2,8 +2,8 @@
   "id": "nightclub",
   "kind": "show",
   "bundled": true,
-  "bytes": 11931428,
-  "smallBytes": 11931428,
+  "bytes": 13087861,
+  "smallBytes": 13087861,
   "files": [
     {
       "file": "nightclub/neon-heartbeat.mp3",
@@ -64,16 +64,22 @@
       "bytes": 1150581,
       "sha256": "eaa57ca1f87c41c62229690a44e699ef257678dd9a88ab6b9c4cb43eb8a135a9",
       "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/captain-alert.mp3",
+      "bytes": 1156433,
+      "sha256": "ff4490830ec291e5b6ba3bc7b00a02184c1b27035fe22b1d4cb0918034622ae1",
+      "source": "Original composition generated via Gemini API Lyria 4"
     }
   ],
   "pack": {
     "file": "nightclub.bin",
-    "bytes": 11932349,
-    "sha256": "4c1bfb538ab1a22a548ddab36b6c0e159384e590527d525a9eaaaaaac6d7e712"
+    "bytes": 13088875,
+    "sha256": "a8083f1f1e6ab98ee7bc2e019992e321fc88cd80a06b5a71c38e65b68a8221fc"
   },
   "packSmall": {
     "file": "nightclub.s.bin",
-    "bytes": 11932349,
-    "sha256": "4c1bfb538ab1a22a548ddab36b6c0e159384e590527d525a9eaaaaaac6d7e712"
+    "bytes": 13088875,
+    "sha256": "a8083f1f1e6ab98ee7bc2e019992e321fc88cd80a06b5a71c38e65b68a8221fc"
   }
 }

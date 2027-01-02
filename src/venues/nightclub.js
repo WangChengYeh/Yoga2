@@ -78,6 +78,13 @@ export const BACKDROP_THEMES = Object.freeze({
     air: [0xffe0b8, 0x3b1a14],
     dots: 0xffe090, dotSpeed: .14,
   },
+  captain: {
+    lamps: [0x38bdf8, 0xf0f9ff, 0x60a5fa, 0x1d4ed8],
+    beams: [0x38bdf8, 0xffffff, 0x60a5fa, 0x93c5fd],
+    rings: [0x60a5fa, 0xe0f2fe],
+    air: [0xdbeafe, 0x0f1d3d],
+    dots: 0xe0f2fe, dotSpeed: .36,
+  },
 });
 
 export const BACKDROP_IDS = Object.freeze(Object.keys(BACKDROP_THEMES));
@@ -438,6 +445,51 @@ function buildBackdrops({ THREE, p, low }) {
   const caveArch = new THREE.Mesh(new THREE.TorusGeometry(2.55, .1, 8, 40, Math.PI), glowMat(0xe59a3c, .65, { roughness: .5 }));
   caveArch.position.set(0, 2.05, -4.7); dunhuang.add(caveArch);
 
+  // ── 11. CAPTAIN (艦長光柵主舞台 — glossy midnight-navy stage with crisp white & electric-blue geometric laser grid, curved concert light arcs & gold-sapphire emblem halo) ──
+  const captain = addSet('captain');
+  const capWallMat = p.texture((g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#040a1e'); bg.addColorStop(.52, '#0c1c47'); bg.addColorStop(1, '#06112b');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    // Perspective blue-white geometric stage grid lines
+    g.strokeStyle = 'rgba(147,197,253,.32)'; g.lineWidth = 3;
+    for (let i = 0; i <= 10; i++) {
+      const y = h * (i / 10);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
+    g.strokeStyle = 'rgba(224,242,254,.28)'; g.lineWidth = 2.5;
+    for (let i = -5; i <= 5; i++) {
+      g.beginPath(); g.moveTo(w / 2 + i * (w * .07), 0); g.lineTo(w / 2 + i * (w * .14), h); g.stroke();
+    }
+    // Abstract glowing curved light ribbons sweeping across upper stage
+    g.strokeStyle = 'rgba(56,189,248,.65)'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(0, h * .72); g.bezierCurveTo(w * .28, h * .18, w * .72, h * .82, w, h * .24); g.stroke();
+    g.strokeStyle = 'rgba(240,249,255,.55)'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(0, h * .3); g.bezierCurveTo(w * .32, h * .76, w * .68, h * .14, w, h * .68); g.stroke();
+  }, 0x0c1c47, { roughness: .32, metalness: .25 });
+  captain.add(wallPlane(THREE, capWallMat));
+  // Sweeping luminous electric-blue & crisp-white 3D curved light arcs behind stage
+  captain.add(makeTube(THREE, [[-4.8, 1.0, -4.65], [-2.4, 2.75, -4.55], [0, 3.25, -4.5], [2.4, 2.75, -4.55], [4.8, 1.0, -4.65]], .04, glowMat(0x38bdf8, 1.45)));
+  captain.add(makeTube(THREE, [[-4.6, 3.65, -4.7], [-2.0, 2.15, -4.62], [0, 1.75, -4.58], [2.0, 2.15, -4.62], [4.6, 3.65, -4.7]], .03, glowMat(0xf0f9ff, 1.35)));
+  // Central glowing naval star-compass ring + subtle gold captain trim bars flanking sides
+  const capRing = new THREE.Group(); capRing.position.set(0, 2.45, -4.45); captain.add(capRing);
+  capRing.add(new THREE.Mesh(new THREE.TorusGeometry(1.18, .035, 8, 48), glowMat(0x60a5fa, 1.5)));
+  capRing.add(new THREE.Mesh(new THREE.TorusGeometry(.86, .022, 8, 40), glowMat(0xfde047, 1.15)));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(.05, i % 2 === 0 ? .28 : .16, .04), glowMat(i % 2 === 0 ? 0xffffff : 0x38bdf8, 1.4));
+    tick.position.set(Math.cos(a) * 1.02, Math.sin(a) * 1.02, .01); tick.rotation.z = a - Math.PI / 2;
+    capRing.add(tick);
+  }
+  // Vertical LED concert grid pylons framing left & right stage edges
+  const capPylons = [];
+  for (const sx of [-3.55, -2.55, 2.55, 3.55]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(.07, 4.1, .06), glowMat(Math.abs(sx) > 3 ? 0x38bdf8 : 0xe0f2fe, 1.45));
+    strip.position.set(sx, 2.15, -4.48); captain.add(strip); capPylons.push({ strip, x: sx });
+  }
+  const capFloorGrid = new THREE.Mesh(new THREE.RingGeometry(1.45, 3.45, 32, 2), new THREE.MeshBasicMaterial({ color: 0x93c5fd, wireframe: true, transparent: true, opacity: .34 }));
+  capFloorGrid.rotation.x = -Math.PI / 2; capFloorGrid.position.y = .018; captain.add(capFloorGrid);
+
   const dawnCol = new THREE.Color(0x52a6e8), duskCol = new THREE.Color(0xc85a48), nightCol = new THREE.Color(0x0c1736), skyTmp = new THREE.Color();
 
   return {
@@ -491,6 +543,10 @@ function buildBackdrops({ THREE, p, low }) {
           bar.scale.y = h; bar.position.y = 1.75 + h * .45;
         }
         for (const { beam, base } of iceLasers) beam.rotation.z = base + Math.sin(t * 2.2 + base * 3) * .12;
+      } else if (id === 'captain') {
+        capRing.rotation.z = -t * .32;
+        capFloorGrid.rotation.z = t * .12;
+        for (const { strip, x } of capPylons) strip.material.emissiveIntensity = 1.15 + .55 * (.5 + .5 * Math.sin(t * 6.4 + x));
       }
     },
   };
