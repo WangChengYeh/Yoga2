@@ -50,7 +50,7 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
   | **裝置 ID** | 不送 | 只有選「雲端 AI」時：中轉站給這支手機的編號，用來找到它；在選單可以刪，90 天沒用也會刪，備份最多再留 30 天（#2880） |
   | **其他診斷資料** | 執行紀錄、版本、裝置類型、效能紀錄 | App 的設定和狀態 |
 
-  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。
+  回報送到開發者的主機，再公開放到 GitHub 的 Issue，按第一次先說會公開。「讓 AI 操作」選「Wi-Fi AI」時直接給使用者自己連上的 AI，開發者收不到；選「雲端 AI」時會經過開發者在 Cloudflare 的中轉站，內容只是經過、不存；蘋果沒有寫明這種要不要填，所以照嚴的填。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`）。「造型編輯」（Cosplay 館）是在裝置上改教練的樣子，照片和模型不上傳，也不給別的使用者看；「執行腳本」不在 App 裡。
 - **年齡分級**：要是 **13+**。每一題怎麼填在 [STORE.md](STORE.md) 二，三家商店的答案要一致。
 - **健康**：不是醫療 App，不給診斷，也不量血壓、心率這類數值；「在鏡頭」「像教練」只說鏡頭裡的姿勢有多像。審查準則 1.4.1 是寫給醫療 App 的，其中「提醒使用者先請教醫生」我們也照做：開始上課前的一句（`src/devices/bars/hint.js` 的 `SAFETY_LINE`）和下面說明的最後一段。
 - **類別**：健康健美；次要：娛樂。價格：免費。
@@ -64,7 +64,7 @@ ios/package.sh --store --own --team TEAMID    # 自己用的 TestFlight：多了
 
 照這個順序做：
 
-1. 等 Agent 1 說版本定了，在 App Store Connect 選那一版的建置號碼（打包時印「for review」的那個，見二）。**送審版：0.21.40**（四個平台同一版，見 [STORE.md](STORE.md)）。
+1. 等 Agent 1 說版本定了，在 App Store Connect 選那一版的建置號碼（打包時印「for review」的那個，見二）。**送審版：0.21.42**（四個平台同一版，見 [STORE.md](STORE.md)）。
 2. 主要語言是繁體中文：版本頁貼「中文頁」的宣傳文字、關鍵字、說明，放中文截圖；副標在左邊「App 資訊」。
 3. 右上角按語言名稱 → 「未在地化」裡的 **英文（美國）** 旁邊按 ＋。截圖會先帶中文的過來，要換成英文的五張；說明和關鍵字是空的，貼「英文頁」的宣傳文字、關鍵字、說明。
 4. 左邊「App 資訊」，右上角一樣切到英文（美國）：名稱、英文頁的副標、隱私權政策網址（<https://wangchengyeh.github.io/Yoga2/privacy.html>，同一頁有中英文）。
@@ -166,7 +166,7 @@ OUTSIDE AI: "Let an AI operate the app" is off by default. ⋯ menu → Voice an
 "Cloud AI", in the same menu, lets Claude or ChatGPT do the same after its own consent screen, through our relay on Cloudflare. The relay does not store or log the camera picture, the words or the poses; it stores a device number, hashes of keys, the name of the AI and the app's list of commands, deleted from the menu or after 90 days unused (backups up to 30 days more). To try it, agree, add the address shown to Claude (Settings → Connectors → Add custom connector) or ChatGPT, and type the sign-in code on the page that opens. With the personal relay on the person's own computer nothing passes through us.
 SERVICES: Apple speech recognition, on the device where supported, otherwise by Apple; we never receive the sound. The AI is Apple Intelligence where available; otherwise "Allow AI model download" gets Google's open Gemma 4 E2B (about 2.6 GB of data) from Hugging Face. It is optional.
 REGIONS: the same everywhere.
-AGE: in Cosplay Hall, Luna's wardrobe has one optional outfit, "01 Petal covers" (adhesive petals and a thong). No full nudity, no sexual act. Two shows are fights, without blood.
+AGE: in Cosplay Hall, Luna's wardrobe has one optional outfit, "01 Petal covers" (adhesive petals and a thong). No full nudity, no sexual act. The look editor there (造型編輯) recolors her or adds the user's own photo, on the device only, never shared. Two shows are fights, without blood.
 RIGHTS: coaches made by the developer on MakeHuman (CC0); Luna's top by punkduck (CC BY 3.0, recolored), hair by Rehman Polanski (CC0); the whale-girl coach is fan art under CC BY-NC-SA 4.0, credited in the app and used non-commercially; scans from Poly Haven, taxi by Kenney (CC0); songs made by us with Google Lyria, other music by our own program.
 No purchases, no ads.
 ```
@@ -174,4 +174,4 @@ No purchases, no ads.
 ## 五、截圖
 
 App Store 的 iPhone 欄要 1206×2622（或 1179×2556），PNG，不要透明層。7 張，在 `store/ios/screenshots/`：瑜伽館上課、小鎮地圖、沙灘排球、健身房、海洋生物館、夜總會、MV 模式；英文的七張在 `store/ios/screenshots/en/`，同樣的地方。`overview-0.21.10.jpg` 是十四張的總覽（上排中文，下排英文）。
-0.21.10（`36c51ce7f`），2027-01-01 在 iPhone 15 Pro 模擬器（iOS 17.5）上用 `xcrun simctl io screenshot` 截的，1179×2556，沒有縮放、裁切或修圖。狀態列用 `simctl status_bar` 設成 9:41、滿格、滿電。截圖用的是模擬器 App 的複本：網頁裡加了一段把聲音關掉、聽指令換畫面的程式，畫面本身沒有改。麥克風、相機、外部 AI 都關著。畫面的時間點（秒）：沙灘 21.4、健身房 5.4、海洋生物館 27.3、夜總會中文 16.5／英文 15.5、MV 中文 8／英文 22；瑜伽課在整堂的 .35，用選單的「受力點和肌肉」關掉標示，藍圈才不會蓋住腳（同一個開關，橘色的肌肉也一起不見）。教練外觀或介面改了要重拍：**0.21.32 起 Luna 換了運動服，0.21.40 送審前要重拍**，不放「01 花瓣胸貼」。
+0.21.10（`36c51ce7f`），2027-01-01 在 iPhone 15 Pro 模擬器（iOS 17.5）上用 `xcrun simctl io screenshot` 截的，1179×2556，沒有縮放、裁切或修圖。狀態列用 `simctl status_bar` 設成 9:41、滿格、滿電。截圖用的是模擬器 App 的複本：網頁裡加了一段把聲音關掉、聽指令換畫面的程式，畫面本身沒有改。麥克風、相機、外部 AI 都關著。畫面的時間點（秒）：沙灘 21.4、健身房 5.4、海洋生物館 27.3、夜總會中文 16.5／英文 15.5、MV 中文 8／英文 22；瑜伽課在整堂的 .35，用選單的「受力點和肌肉」關掉標示，藍圈才不會蓋住腳（同一個開關，橘色的肌肉也一起不見）。教練外觀或介面改了要重拍：**0.21.32 起 Luna 換了運動服，0.21.42 送審前要重拍**，不放「01 花瓣胸貼」。

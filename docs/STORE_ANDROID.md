@@ -108,7 +108,7 @@
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
    內容分級和目標年齡怎麼答在 [STORE.md](STORE.md) 二：要是 13 歲以上，三家商店的答案要一致。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。 **送 0.21.40 之前要重拍**：現有的是 0.20.140，Luna 的臉和運動服都換過；不放「01 花瓣胸貼」。
+6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。 **送 0.21.42 之前要重拍**：現有的是 0.20.140，Luna 的臉和運動服都換過；不放「01 花瓣胸貼」。
 
 ## 四、商店頁面的文字：照著貼
 
@@ -116,7 +116,7 @@
 
 照這個順序做：
 
-1. 等 Agent 1 說版本定了，上傳那一版 GitHub Release 的 AAB 到封閉測試。**送審版：0.21.40**（四個平台同一版，見 [STORE.md](STORE.md)）。
+1. 等 Agent 1 說版本定了，上傳那一版 GitHub Release 的 AAB 到封閉測試。**送審版：0.21.42**（四個平台同一版，見 [STORE.md](STORE.md)）。
 2. 主要商店資訊：看預設語言是哪一個。是中文（繁體）就先貼「中文頁」；再在同一頁的「管理翻譯」加 **英文（美國）– en-US**，貼「英文頁」。預設是英文就反過來。
 3. 圖：兩種語言用同一個圖示；主視覺圖和五張截圖各用自己語言的（見五）。沒放英文的圖，Google 會拿預設語言的來用。
 4. 版本資訊：貼「版本說明」那一格，兩種語言在同一格裡。
@@ -235,7 +235,7 @@ Google 規定每個上架的 App 都要填，封閉測試也算，沒有健康�
 
 其他已經填的類型不用改。匯入的教練和課程包算在「其他使用者產生的內容」，不用另外勾「檔案和文件」。
 
-App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）。從手機匯入的教練 GLB 和課程包只存在手機上（#1656，`tests/store-local-import.test.js`）；例外是「讓 AI 操作」，連上的 AI 拿得到。會送出資料的有四個地方：
+App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`，#1566）。「造型編輯」（Cosplay 館）是在裝置上改教練的樣子，照片和模型不上傳，也不給別的使用者看；「執行腳本」不在 App 裡。從手機匯入的教練 GLB 和課程包只存在手機上（#1656，`tests/store-local-import.test.js`）；例外是「讓 AI 操作」，連上的 AI 拿得到。會送出資料的有四個地方：
 
 1. 「回報問題」（日誌裡有最近約兩分鐘的身體關節位置，每秒一次，不是影像，#2404）和「回報這句」（只送 AI 的那一句回答，不送人說的話，#1659）。
 2. Google 的 ML Kit（App 用 `genai-prompt` 問手機有沒有 Gemini Nano）會自己把診斷和使用統計送給 Google：手機型號和系統版本、App 名稱和版本、「使用者、裝置或其他識別碼」、每次安裝的識別碼、快慢、設定的語言、錯誤代碼。這一頁沒有寫能不能關掉。Google 說這些用 HTTPS 送、不給第三方（[ML Kit 的說明](https://developers.google.com/ml-kit/android-data-disclosure)，2026-12-26 讀）。程式庫送的也要填進表單（[Play 的說明](https://support.google.com/googleplay/android-developer/answer/10787469)）。我們沒有在手機上量過它實際送了什麼。
