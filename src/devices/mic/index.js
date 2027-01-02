@@ -5,10 +5,10 @@
 //   echo.js       the coach's own voice, heard back
 //   rules.js      the three rules: open in a lesson and by a press elsewhere, the mouth decides where it is seen, input stops output
 //   tap.js        everywhere but in a lesson: one press, one sentence
-import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.21.39';
-import { Echo } from './echo.js?v=0.21.39';
-import { createPressToTalk } from './tap.js?v=0.21.39';
-import { HEARING, mayHear, createHearing, micNeeded, mouthWanted } from './rules.js?v=0.21.39';
+import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.21.40';
+import { Echo } from './echo.js?v=0.21.40';
+import { createPressToTalk } from './tap.js?v=0.21.40';
+import { HEARING, mayHear, createHearing, micNeeded, mouthWanted } from './rules.js?v=0.21.40';
 
 export { Listener, Echo, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded, mouthWanted, createPressToTalk };
 
