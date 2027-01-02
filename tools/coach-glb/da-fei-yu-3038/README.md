@@ -82,10 +82,10 @@ t=tools/coach-glb/da-fei-yu-3038
 f=public/coaches/da-fei-yu.glb
 git show 853ddf7d2:$f > /tmp/dfy-fit.glb
 python3 $t/drape.py /tmp/dfy-fit.glb /tmp/dfy-drape.glb
-cmp /tmp/dfy-drape.glb $f
-python3 $t/check-drape.py /tmp/dfy-fit.glb $f
-node $t/measure-fit.mjs /tmp/dfy-fit.glb $f
-node $t/measure-drape.mjs /tmp/dfy-fit.glb $f
+git show 3a61d88f8:$f | cmp /tmp/dfy-drape.glb -
+python3 $t/check-drape.py /tmp/dfy-fit.glb /tmp/dfy-drape.glb
+node $t/measure-fit.mjs /tmp/dfy-fit.glb /tmp/dfy-drape.glb
+node $t/measure-drape.mjs /tmp/dfy-fit.glb /tmp/dfy-drape.glb
 ```
 
 收回外飄的髮帶，十束長髮沿背部重排，末端漸細並分開。保留原骨架和權重。站姿髮寬維持身高的 70.7%，髮尾距頂 74.0%，側面後伸從 40.7% 收至 20.1%。這是靜態網格配合既有蒙皮，沒有新增重力模擬。
@@ -93,3 +93,18 @@ node $t/measure-drape.mjs /tmp/dfy-fit.glb $f
 每束取最末一圈的中心，減去往前六圈的中心高度。十束中的最大值在前彎由 +5.3 cm 變為 −0.2 cm，在嬰兒式由 +8.1 cm 變為 −11.1 cm。正值代表上翹。兩個姿勢都取第 20 秒。
 
 大肥魚的六個形變通道不符合 Luna 檢查器的入口條件。check-drape.py 直接對這十束呼叫 Body Lab 的 inside，在每個三角面中心沿三個方向取最多相距 2 mm 的顏色。4,088 個面中，平均色階差超過 6 的面由 466 減到 59。這個程式也核對只有指定髮束、後髮的位置、法線和 UV 允許變化。
+
+## 眨眼
+
+[正面與斜側面，睜眼、半閉、閉眼](blink.jpg)
+
+```sh
+t=tools/coach-glb/da-fei-yu-3038
+f=public/coaches/da-fei-yu.glb
+git show 3a61d88f8:$f > /tmp/dfy-drape.glb
+python3 $t/blink.py /tmp/dfy-drape.glb /tmp/dfy-blink.glb
+cmp /tmp/dfy-blink.glb $f
+node --test tests/da-fei-yu.test.js
+```
+
+GLB 第七個形變 eyeBlink 同時控制雙眼，0 睜眼，1 閉眼。前六個嘴型的資料與順序不變。眼睛畫在臉上，沿原臉部曲面將上下眼皮收至睫毛弧線，保留眼角位置。Yoga2 在畫面更新時依呼吸時鐘驅動，閉合 80 ms，停留 50 ms，再用 130 ms 睜開。外部檢視器可直接調 eyeBlink 權重。
