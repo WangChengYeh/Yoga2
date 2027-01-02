@@ -14,13 +14,15 @@ export class PackError extends Error {}
 const fail = (message) => { throw new PackError(message); };
 const text = (value, max, what) => { if (typeof value !== 'string' || !value.trim()) fail(`${what}：要有文字。`); const most = /[\u3400-\u9fff]/.test(value) ? max : max * (/name$|名稱$/.test(what) ? 2 : 5) /* letters: an English sentence has about four for each Chinese character */; if (value.length > most) fail(`${what}：最多 ${most} 個字。`); return value.trim(); };
 const id = (value, what) => { if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(value)) fail(`${what}：id 只能用小寫英文、數字和 -（例如 warrior-1）。`); return value; };
+// Other names a lesson is called by, heard as its name is.
+const also = (list, where) => (Array.isArray(list) && list.length <= 10 ? Object.freeze(list.map((n) => text(n, 20, `${where} also`))) : fail(`${where} also：要列出 0 到 10 個別的叫法。`));
 const deg = Math.PI / 180;
 // Degrees in, radians out, inside the range the coach can show.
 const angle = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字（度）。`); return Math.max(low, Math.min(high, value)) * deg; };
 const amount = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字。`); return Math.max(low, Math.min(high, value)); };
 
 // A pose written in a pack, in degrees: { from, fold, twist, knee, shin, lean, tilt, tree, legs, arms, forward,
-// left: {arm, forearm, forward, forearmForward}, right: {…}, lunge: {front, stride, wide} }.
+// left: {arm, forearm, forward, forearmForward}, right: {…}, lunge: {front, stride, wide}, sideSquat: {leg, down, heel} }.
 function readPose(spec, named, what) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) fail(`${what}：姿勢要寫成 { … }。`);
   const base = spec.from === undefined ? stand : named(spec.from, what);
@@ -61,6 +63,10 @@ function readPose(spec, named, what) {
   if (spec.raise !== undefined) {
     const r = spec.raise; if (!r || !['left', 'right'].includes(r.leg)) fail(`${what} raise：leg 要是 left 或 right（抬起的那隻腳）。`); const none = { thigh: 0, knee: 0 };
     pose.raise = { left: none, right: none, [r.leg]: { thigh: angle(r.thigh ?? 80, 0, 110, `${what} raise.thigh`), knee: angle(r.knee ?? 80, 0, 130, `${what} raise.knee`) } };
+  }
+  if (spec.sideSquat !== undefined) {
+    const q = spec.sideSquat; if (!q || !['left', 'right'].includes(q.leg)) fail(`${what} sideSquat：leg 要是 left 或 right（彎的那隻腳）。`);
+    pose.sideSquat = { left: 0, right: 0, toes: q.heel ? 1 : 0, [q.leg]: angle(q.down ?? 20, 0, 45, `${what} sideSquat.down`) };
   }
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
@@ -152,7 +158,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
       if (pose.length > 2) fail(`${at}：pose 最多兩個。`);
       return [s.state, s.seconds, pose.length === 1 ? pose[0] : pose, text(s.show, 120, `${at} show`), text(s.say ?? s.show, 20, `${at} say`)];
     });
-    return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
+    return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), ...(l.also !== undefined && { also: also(l.also, where) }), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
       description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), ...(l.breath !== undefined && { breath: text(l.breath, 30, `${where} breath`) }),
       ...(l.anyDepth !== undefined && { anyDepth: typeof l.anyDepth === 'boolean' ? l.anyDepth : fail(`${where} anyDepth：要是 true 或 false。`) }),
       ...(l.hold !== undefined && { hold: Number.isFinite(l.hold) && l.hold >= 1 && l.hold <= 600 ? Math.round(l.hold) : fail(`${where} hold：要是 1 到 600 秒。`) }),

@@ -14,6 +14,8 @@ const usable = (p) => p && [p.x, p.y, p.z].every(Number.isFinite) && (p.visibili
 
 // The coach's front thigh in a lunge (as src/rig.js: thigh and shin about the same length, shin upright). back: how far the back knee bends too, which takes the hips down with it.
 const lungeThigh = (stride, back = 0) => Math.acos(Math.max(-1, Math.min(1, Math.cos(stride) + Math.cos(stride + back) - 1)));
+/** 側蹲式: her side squat half way down (rig.js sideSquat, radians), the bent knee at about 95 degrees; her words let anybody stay there, so no more is asked when she goes on down. */
+const SQUAT_HALF = 20 / deg;
 /** #1670: the ankles' gap, over the shoulders' width, below which knees caving in is not judged (feet together). */
 export const KNEES_IN_MIN_FEET = 0.5;
 /** Standing with the feet as wide as in a squat the knees are this much closer than the ankles, and less the further down: half a squat with the knees over the feet is right. */
@@ -54,9 +56,10 @@ export function hiddenIn(target) {
 }
 /** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
 export function bodyTarget(motion, lesson = null) {
-  const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
+  const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0, sinks = Math.max(motion.sideSquat?.left || 0, motion.sideSquat?.right || 0);
   const target = { fold: null, knee: null, frontKnee: null, twist: null };
   if (stride > .1) target.frontKnee = { side: motion.lunge.front, angle: 180 - lungeThigh(stride, motion.lunge.wide ? 0 : motion.lunge.back || 0) * deg, wide: !!motion.lunge.wide };
+  else if (sinks > .05) { const half = Math.min(sinks, SQUAT_HALF); target.frontKnee = { side: (motion.sideSquat.left || 0) > (motion.sideSquat.right || 0) ? 'left' : 'right', angle: 180 - 95 * Math.sqrt(half / SQUAT_HALF), wide: true, squat: true }; target.stayUp = sinks > SQUAT_HALF + .05; }
   else if (knee > .2) { target.thigh = knee * deg; target.shin = (motion.shin ?? knee * .45) * deg; target.knee = 180 - target.thigh - target.shin; }
   else if (fold > .3) { target.fold = fold * deg; target.foldLeast = lesson?.anyDepth ? Math.min(FOLD_ENOUGH, target.fold) : target.fold; }
   if (Math.abs(twist) > .2) target.twist = twist * deg;
@@ -265,7 +268,7 @@ export function bodyChecks(target, metrics) {
   }
   if (target.frontKnee && known(metrics[`${target.frontKnee.side}Knee`])) {
     const side = target.frontKnee.side, knee = metrics[`${side}Knee`];
-    out.push([`${side}-knee-bend`, `${side}Knee`, knee, target.frontKnee.angle, Math.max(0, knee - target.frontKnee.angle), 30, 22, `前面的${side === 'left' ? '左' : '右'}腳膝蓋再彎一些，膝蓋在腳踝上方。`]);
+    out.push([`${side}-knee-bend`, `${side}Knee`, knee, target.frontKnee.angle, Math.max(0, knee - target.frontKnee.angle), 30, 22, target.frontKnee.squat ? `${side === 'left' ? '左' : '右'}腳膝蓋再彎一些，膝蓋在腳踝上方。` : `前面的${side === 'left' ? '左' : '右'}腳膝蓋再彎一些，膝蓋在腳踝上方。`]);
   }
   // The pose review (2026-12-21): what can hurt is said first, whatever else is off. Only when it is so: a knee over its foot
   // is no part of being like the coach (it would raise the score of somebody standing still).

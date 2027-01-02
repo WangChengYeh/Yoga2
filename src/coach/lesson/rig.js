@@ -18,6 +18,8 @@ export const FOLD_BACK = .19, FOLD_SOFT = 5 * Math.PI / 180;
 // A lunge's legs (戰士二式) turn out 0.8 at the hip, the rest below the knee: all at the hip, the front thigh's inner side by the
 // groin sank to 0.69 of its thickness (issue 1826); at 0.8 it keeps 0.80 and the knee over the toes. Under 0.75 the shin swings round the bent knee: its front loses its round (issue 1494) and the front knee no longer carries most (issue 1498).
 export const TURN_OUT_LUNGE = .8;
+// 側蹲式: how far the pelvis tips forward at the bottom (the weight over the feet, the chest still up), and how much of the straight leg's turn to its heel is at the hip.
+export const SQUAT_PITCH = 34.5 * Math.PI / 180, SQUAT_TURN = .7, KNEE_OPENS = 45 * Math.PI / 180;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
@@ -792,6 +794,56 @@ export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}
     const sum = on.reduce((t, c) => t + c.share, 0), mid = on.reduce((m, c) => m.addScaledVector(c.p, c.share / sum), new THREE.Vector3());
     return { ankles: on.reduce((m, c) => m.addScaledVector(c.ankle, c.share / sum), new THREE.Vector3()), at: on.map((c) => c.p.lerp(mid, 1 - c.share)) };
   }
+  // 側蹲式: the legs of a side squat, from the wide stance she is in now. The feet are given and the legs solved to them: the straight leg keeps its length, so the lower
+  // the hips the nearer they come to the bent leg; that knee bends in the plane of its own toes (a lunge's, warrior II, bends about the front: here the toes point half forward).
+  // The hips go back and the trunk comes forward until her weight is over her feet (settle, with her arms where they will be).
+  function sinkAside(motion, own) {
+    const { left = 0, right = 0, toes = 0 } = motion.sideSquat, down = Math.max(left, right), bent = legs.find((l) => l.key === (left > right ? 'left' : 'right')), long = legs.find((l) => l !== bent);
+    const up = own(new THREE.Vector3(0, 1, 0)), ahead = own(new THREE.Vector3(0, 0, 1)), aside = own(new THREE.Vector3(1, 0, 0)), at = (b) => b.getWorldPosition(new THREE.Vector3()), world = (b) => b.getWorldQuaternion(new THREE.Quaternion());
+    const pitch = SQUAT_PITCH * THREE.MathUtils.smoothstep(down, 0, .6);
+    const was = new Map(legs.map((l) => [l, { hip: at(l.upLeg), knee: at(l.leg), ankle: at(l.foot), thigh: world(l.upLeg), shin: world(l.leg), foot: world(l.foot), toe: at(l.toe) }]));
+    turn(hips, aside, pitch); const pelvis = at(hips), from = new Map(legs.map((l) => [l, at(l.upLeg).sub(pelvis)]));
+    const put = (bone, q) => { bone.parent.getWorldQuaternion(parentQ).invert(); bone.quaternion.copy(parentQ.multiply(q)).normalize(); bone.updateWorldMatrix(false, true); };
+    const onHeel = toes * THREE.MathUtils.smoothstep(down, .1, .6), turned = new THREE.Quaternion(), L = was.get(long), B = was.get(bent), reach = L.hip.distanceTo(L.ankle), start = Math.acos(Math.min(1, (L.hip.y - L.ankle.y) / reach));
+    let back = 0, heel = 0; // how far the hips go back; how much higher or lower the straight leg's ankle is on its heel than on its sole
+    const pose = () => {
+      const ankle = L.ankle.clone().addScaledVector(up, heel), high = reach * Math.cos(Math.min(1.5, start + down)), behind = L.hip.clone().sub(L.ankle).dot(ahead) - back;
+      const out = Math.sqrt(Math.max(0, reach * reach - high * high - behind * behind)), hip = ankle.clone().addScaledVector(up, high).addScaledVector(ahead, behind).addScaledVector(aside, -long.sign * out);
+      hips.position.copy(hips.parent.worldToLocal(hip.sub(from.get(long)))); hips.updateWorldMatrix(false, true);
+      // The straight leg: from where it lay to where it lies, by the shortest way; then about its own length until the toes look up, the foot square to the shin.
+      const way = ankle.clone().sub(at(long.upLeg)).normalize(); turned.setFromUnitVectors(L.ankle.clone().sub(L.hip).normalize(), way);
+      const spin = (by) => new THREE.Quaternion().setFromAxisAngle(way, by);
+      const toeUp = (() => { const toe = L.toe.clone().sub(L.ankle).applyQuaternion(turned), side = new THREE.Vector3().crossVectors(way, up).normalize(), lift = new THREE.Vector3().crossVectors(side, way).normalize(); return Math.atan2(toe.dot(side), toe.dot(lift)); })(); // about the leg, from straight up to where the toes are
+      put(long.upLeg, spin(-toeUp * onHeel * SQUAT_TURN).multiply(turned).multiply(L.thigh)); put(long.leg, spin(-toeUp * onHeel).multiply(turned).multiply(L.shin));
+      const square = spin(-toeUp * onHeel).multiply(turned).multiply(new THREE.Quaternion().setFromUnitVectors(L.ankle.clone().sub(L.hip).normalize(), up.clone().negate())).multiply(L.foot);
+      put(long.foot, L.foot.clone().slerp(square, onHeel));
+      // The bent one: hip and ankle given, the knee toward the toes.
+      const hipAt = at(bent.upLeg), line = B.ankle.clone().sub(hipAt), thigh = B.hip.distanceTo(B.knee), shin = B.knee.distanceTo(B.ankle), far = Math.min(line.length(), (thigh + shin) * .9999), dir = line.clone().normalize();
+      const toe = B.toe.clone().sub(B.ankle).addScaledVector(up, -B.toe.clone().sub(B.ankle).dot(up)).normalize(), pole = toe.clone().addScaledVector(dir, -toe.dot(dir)).normalize();
+      const along = (thigh * thigh - shin * shin + far * far) / (2 * far), off = Math.sqrt(Math.max(0, thigh * thigh - along * along)), inner = new THREE.Vector3().crossVectors(toe, up).multiplyScalar(bent.sign).normalize();
+      // Over the toes: the hip is inside the foot, so a knee straight ahead of the line between them falls inside it. It opens out as far as it takes (KNEE_OPENS at most).
+      const kneeAt = (by) => hipAt.clone().addScaledVector(dir, along).addScaledVector(pole.clone().applyAxisAngle(dir, by), off), inside = (by) => kneeAt(by).sub(B.ankle).dot(inner), way2 = inside(.1) < inside(-.1) ? 1 : -1;
+      let opens = 0, most = KNEE_OPENS; for (let i = 0; i < 14; i++) { const m = (opens + most) / 2; if (inside(way2 * m) > 0) opens = m; else most = m; }
+      pole.applyAxisAngle(dir, way2 * opens * THREE.MathUtils.smoothstep(off / thigh, 0, .5)); const knee = kneeAt(0);
+      // Each bone by the shortest way to its new line, then about it until the knee's hinge lies across the toes: that turn comes in with the bend.
+      const hinge = new THREE.Vector3().crossVectors(up, toe).normalize(), k = THREE.MathUtils.smoothstep(off / thigh, 0, .5), aim2 = (a, b, q, now) => {
+        const line0 = b.clone().sub(a).normalize(), line1 = now.clone().normalize(), r = new THREE.Quaternion().setFromUnitVectors(line0, line1), rest = own(new THREE.Vector3(1, 0, 0)).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(up, bent.sign * (motion.feet?.[bent.key] || 0) * (a === B.hip ? TURN_OUT_THIGH : 1))).applyQuaternion(r);
+        const plane = new THREE.Vector3().crossVectors(pole, dir).normalize(); if (plane.dot(hinge) < 0) plane.negate(); rest.addScaledVector(line1, -rest.dot(line1)).normalize(); plane.addScaledVector(line1, -plane.dot(line1)).normalize();
+        const by = Math.atan2(new THREE.Vector3().crossVectors(rest, plane).dot(line1), rest.dot(plane));
+        return new THREE.Quaternion().setFromAxisAngle(line1, by * k).multiply(r).multiply(q);
+      };
+      put(bent.upLeg, aim2(B.hip, B.knee, B.thigh, knee.clone().sub(hipAt))); put(bent.leg, aim2(B.knee, B.ankle, B.shin, B.ankle.clone().sub(at(bent.leg)))); put(bent.foot, B.foot);
+    };
+    pose();
+    return { pitch, settle() {
+      const mid = B.ankle.clone().lerp(B.toe, .35).dot(ahead);
+      for (let i = 0; i < 12; i++) {
+        const level = onHeel ? Math.min(lowOf(bent.foot), lowOf(bent.toe)) - Math.min(lowOf(long.foot), lowOf(long.toe)) : 0, over = massCentre().dot(ahead) - mid;
+        if (Math.abs(level) < 3e-4 && Math.abs(over) < 1e-3) break;
+        heel += level; back += over * 1.1; pose();
+      }
+    } };
+  }
   const sole = legs.map(() => new THREE.Quaternion()), flat = new THREE.Vector3(), lean2 = new THREE.Quaternion(), noTurn = new THREE.Quaternion();
   const setWorld = (bone, q) => { bone.parent.getWorldQuaternion(parentQ).invert(); bone.quaternion.copy(parentQ.multiply(q)).normalize(); bone.updateWorldMatrix(false, true); };
   // tree: { lift, stand, k, before } in 樹式: as the foot is lifted (k) its leg leans with the other no more, and its sole is laid on the thigh again.
@@ -1329,6 +1381,9 @@ export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}
       foot.parent.getWorldQuaternion(parentQ).invert(); correction.setFromAxisAngle(up, sign * (feetOut[key] || 0));
       foot.quaternion.copy(parentQ.multiply(worldQ.copy(restFeet[i].q).premultiply(correction))).normalize(); foot.updateWorldMatrix(false, true);
     });
+    // sideSquat {left, right, toes} (側蹲式): that knee bends and she sinks over it, both feet where the wide stance (legSpread) put them, the other leg
+    // straight: how many radians further out than in the stance it lies. toes: 0 both soles flat (ACE's side lunge), 1 the straight leg on its heel, toes up (Skandasana).
+    const squat = legs.length === 2 && legs.every((l) => l.leg && l.toe) && hips?.parent && (motion.sideSquat?.left || motion.sideSquat?.right) ? sinkAside(motion, own) : null;
     if (motion.bounce && hips?.parent) {
       hips.getWorldPosition(origin); origin.y += motion.bounce;
       hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
@@ -1348,6 +1403,7 @@ export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}
     if (chest) { turn(spine[1], swing, -chest * .4); turn(spine[2], swing, -chest * .6); if (neck) turn(neck, swing, chest); }
     // A squat looks ahead, the neck long (Cleveland Clinic: the head faces forward), not at the floor.
     if (knee && fold && neck && head) { turn(neck, swing, -fold * .35); turn(head, swing, -fold * .45); }
+    if (squat && neck && head) { turn(neck, swing, -squat.pitch * .35); turn(head, swing, -squat.pitch * .45); } // 側蹲式 looks ahead too
     // twist: the spine turns about the vertical, the pelvis stays (+ = to her left).
     if (twist) for (const bone of spine) turn(bone, up, twist / spine.length);
     let shinHand = null; // laid on the leg once the leg stands where it will
@@ -1382,8 +1438,9 @@ export function makeStretchPose(model, {boneMap={}, life=null, easeSkin=true}={}
       const look = (lunge.front === 'left' ? 1 : -1) * 1.25 * Math.min(1, lunge.stride / .5); // not all the way round: from a face in profile the pose model takes the whole body for side-on
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
+    squat?.settle(); // before what a pose adjusts: it lays the legs anew
     if (motion.adjust?.length) adjustJoints(motion.adjust);
-    balance(treeing); if (shinHand) onShin(...shinHand);
+    if (!squat) balance(treeing); if (shinHand) onShin(...shinHand);
     // Her lower sole is on the mat by its own skin, whichever way it is turned.
     if (Number.isFinite(stoodOn) && stoodOn !== null && hips?.parent && !motion.legSwing && !motion.bounce) { hips.getWorldPosition(origin); origin.y -= soles() - stoodOn; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     // Hands that would go through the mat lie on it, the elbows bent.

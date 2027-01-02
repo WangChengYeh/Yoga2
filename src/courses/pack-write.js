@@ -12,6 +12,7 @@ export function writePose(motion) {
   if (m.legSpread) out.legs = deg(m.legSpread); if (m.palm) out.palms = num(m.palm * 90); if (m.feet?.left || m.feet?.right) out.feet = { left: deg(m.feet.left), right: deg(m.feet.right) };
   if (m.tree?.left || m.tree?.right) out.tree = m.tree.left > m.tree.right ? 'left' : 'right'; if (m.behind?.left || m.behind?.right) out.behind = { left: num(m.behind.left), right: num(m.behind.right) };
   for (const leg of ['left', 'right']) if (m.raise?.[leg]?.thigh || m.raise?.[leg]?.knee) out.raise = { leg, thigh: deg(m.raise[leg].thigh), knee: deg(m.raise[leg].knee) };
+  for (const leg of ['left', 'right']) if (m.sideSquat?.[leg]) out.sideSquat = { leg, down: deg(m.sideSquat[leg]), heel: m.sideSquat.toes > .5 };
   if (m.lunge?.stride || m.lunge?.back) out.lunge = { front: m.lunge.front, stride: deg(m.lunge.stride), wide: Boolean(m.lunge.wide), ...(m.lunge.wide ? {} : { back: deg(m.lunge.back || 0) }) };
   if (m.floor?.on) out.floor = Object.fromEntries(Object.entries(m.floor).filter(([k]) => k !== 'on' && k !== 'plant').map(([k, v]) => [k, num(v)])); if (m.adjust?.length) out.adjust = m.adjust.map(a => ({ ...a, degrees: +a.degrees.toFixed(1) }));
   return out;
@@ -23,7 +24,7 @@ export function writeLesson(l, id = l.id) {
     const to = starts[i + 1] ?? l.duration, hold = l.holds.some(([a, b]) => a <= from + .01 && b >= to - .01), end = Math.max(from, to - .01), cue = l.cue(from + .01, (to - from) / 2);
     return { state: hold ? 'HOLD' : i === 0 ? 'SETUP' : to >= l.duration - .01 ? 'TRANSITION' : 'MOVEMENT', seconds: Math.max(1, Math.min(120, +(to - from).toFixed(1))), pose: writePose(l.motion(hold ? (from + to) / 2 : end)), show: cut(cue.cue || l.guidance[i][1], 120), say: cut(l.guidance[i][1], 20) };
   });
-  return { id, name: cut(l.name, 20), english: l.english, description: cut(l.description, 80), tip: cut(l.tip, 200), ...Object.fromEntries(['breath', 'muscle', 'caution', 'poseCue'].filter(k => l[k]).map(k => [k, cut(l[k], { breath: 30, muscle: 30, caution: 80, poseCue: 40 }[k])])), ...(Number.isFinite(l.hold) ? { hold: l.hold } : {}), ...(l.anyDepth ? { anyDepth: true } : {}), steps };
+  return { id, name: cut(l.name, 20), ...(l.also?.length ? { also: [...l.also] } : {}), english: l.english, description: cut(l.description, 80), tip: cut(l.tip, 200), ...Object.fromEntries(['breath', 'muscle', 'caution', 'poseCue'].filter(k => l[k]).map(k => [k, cut(l[k], { breath: 30, muscle: 30, caution: 80, poseCue: 40 }[k])])), ...(Number.isFinite(l.hold) ? { hold: l.hold } : {}), ...(l.anyDepth ? { anyDepth: true } : {}), steps };
 }
 /** A course that is written in code, as a pack of its own. Its name is another: both are in the list. */
 export const writeCourse = (course, lessons) => ({ format: PACK_FORMAT, id: course.id, name: cut(`${course.name}（改）`, 40), lessons: course.lessons.map(id => writeLesson(lessons[id], id)), courses: [{ id: 'course', name: cut(`${course.name}（改）`, 20), lessons: [...course.lessons] }] });

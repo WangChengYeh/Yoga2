@@ -6,7 +6,7 @@ import { mixless } from './adjust.js?v=0.21.38';
 
 const D = Math.PI / 180, both = v => ({ left: { ...v }, right: { ...v } });
 const NO_RAISE = both({ thigh: 0, knee: 0 }), NO_LUNGE = { front: 'right', stride: 0, wide: 0, back: 0 };
-const STANDING = { knee: 0, shin: 0, legSpread: 0, lunge: NO_LUNGE, tree: { left: 0, right: 0 }, raise: NO_RAISE, feet: { left: 0, right: 0 } };
+const STANDING = { knee: 0, shin: 0, legSpread: 0, lunge: NO_LUNGE, tree: { left: 0, right: 0 }, raise: NO_RAISE, feet: { left: 0, right: 0 }, sideSquat: { left: 0, right: 0, toes: 0 } };
 const UPRIGHT = { fold: 0, lean: 0, tilt: 0, twist: 0, chest: 0 };
 const arm = (a, forward, forearm = a, forearmForward = forward) => ({ arm: a * D, forearm: forearm * D, depth: forward, forearmDepth: forearmForward });
 const ARM = { up: arm(166, 0), side: arm(90, .06), front: arm(90, 12), hip: arm(44, -.26, -39, .29), down: arm(.12 / D, .06) };
