@@ -1,0 +1,46 @@
+/* The editor inside the app (src/flow/look-editor.js, 「造型編輯」): only what changes a coach's look, for a finger first. body.in-app is set by
+   glbEditor.open() in editor.js; the editor on its own never loads this file. On an upright phone the tools lie in a sheet under the picture, on a wide
+   screen (a computer, a phone lying down) in a column at its left; the picture takes the rest, so the coach is never behind the tools. */
+body.in-app{--sheet:min(45dvh,330px);--side:0px;--safe:env(safe-area-inset-bottom,0px);--mint:#9fe3c4}
+/* What belongs to a model of one's own, or to files: the parts list and moving them, scripts, opening and saving settings. */
+.in-app :is(.logo,header>strong,#file,#help,#png,#panel,#runScript,.open,#anim,#move,#delete,.divider,#axis,#spin,#wire,#grid,#full,#focus,#start,#drop,#targetLabel,#preview){display:none!important}
+.in-app :is(aside,footer){display:none!important}
+.in-app header{height:calc(54px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 10px 0;gap:8px}
+.in-app header button{height:44px;padding:0 13px;font-size:15px}
+.in-app #history button{padding:0 9px}
+#app-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.in-app main{display:block}
+.in-app #stage{position:absolute;inset:0 0 var(--sheet) var(--side)}
+.in-app #toast{bottom:14px;font-size:15px;text-align:center}
+.in-app #angles{left:10px;top:10px}.in-app #angles button{height:44px;font-size:14px;padding:0 12px}
+.in-app #angles :is([data-v=top],[data-v=iso]){display:none}
+.in-app #tools{left:auto;right:10px;top:10px;bottom:auto;transform:none}.in-app #tools button{height:44px}
+/* The sheet: turning the coach or choosing a part, then what is done with that part. */
+.in-app :is(#editbar,#regionbar){position:fixed;left:0;right:0;border:0;border-radius:0;box-shadow:none;max-width:none;width:auto;background:#161c23}
+.in-app #editbar{bottom:calc(var(--sheet) - 58px);height:58px;top:auto;padding:7px 12px;gap:8px;border-top:1px solid var(--line)}
+.in-app #editbar button{flex:1;height:44px;font-size:15px;background:#222b34;border-radius:10px}
+.in-app #editbar button.on{background:#87efcc2b}
+.in-app #regionbar{top:auto!important;bottom:0;height:calc(var(--sheet) - 58px);max-height:none!important;padding:4px 12px calc(10px + var(--safe));overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.in-app #regionbar :is(button,select){height:44px;font-size:15px;padding:0 12px}
+.in-app #drawing{gap:6px;flex-wrap:nowrap}.in-app #drawing button{background:#1e262e;flex:1 1 auto;min-width:0;padding:0 6px}.in-app #drawing svg{display:none}.in-app #drawing button.on{background:#87efcc2b}.in-app #regionbar select{margin:0;padding:0 8px}.in-app #regionbar .row{flex-wrap:nowrap;gap:8px}
+.in-app #regionbar #result{font-size:13px;line-height:1.35;padding:0 2px;min-width:0;flex:1}.in-app #regionbar .row>.spacer{display:none}.in-app #regionbar :is(#clearR,#finish){padding:0 8px}
+.in-app #fabric{min-width:0;max-width:none;font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding-top:8px}
+.in-app #fabric>*{margin:0;width:auto;min-width:0}
+.in-app #fabric>:is(#fabricLabel,#photoBox,#inspect){grid-column:1/-1;max-width:none}
+.in-app #photoOpen{color:inherit;order:-1;grid-column:1/-1;background:#222b34}.in-app #fabricLabel{order:-2}.in-app #photoBox{order:-1;text-align:center}
+.in-app #photoCanvas{max-width:100%;max-height:120px}.in-app #photoHint{max-width:none;font-size:13px}.in-app #project{width:100%}
+.in-app :is(#projectControls label,#inspect label,#lassoSettings,#growControls label){display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.in-app #regionbar input[type=range]{flex:1;width:auto;min-width:0;max-width:none;height:30px}
+.in-app #growControls input[type=number]{height:44px;font-size:16px}
+.in-app #regionbar #swatches [data-tint]{width:34px;height:34px}.in-app #anyColor{width:52px;height:44px}
+.in-app :is(#apply,#cancelFix){height:44px}
+/* While a change is looked at, its sliders and 「填補」 come first. */
+.in-app.review #editbar{opacity:.35}.in-app.review :is(#drawing,#result,#clearR,#finish){display:none}
+@media(min-width:700px),(max-height:520px) and (orientation:landscape){
+ body.in-app{--sheet:0px;--side:clamp(280px,32vw,340px)}
+ .in-app :is(#editbar,#regionbar){right:auto;width:var(--side)}
+ .in-app #editbar{top:calc(54px + env(safe-area-inset-top,0px));bottom:auto}
+ .in-app #regionbar{top:calc(112px + env(safe-area-inset-top,0px))!important;height:auto;border-right:1px solid var(--line)}
+ .in-app #photoCanvas{max-height:170px}
+}
+@media(max-width:380px){.in-app header button{padding:0 9px;font-size:14px}.in-app header{gap:5px}#app-title{font-size:14px}}

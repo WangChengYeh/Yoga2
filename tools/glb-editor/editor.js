@@ -1,4 +1,3 @@
-import * as gltfValidator from 'gltf-validator';
 import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -409,8 +408,8 @@ function editKey(e){
  if(k==='m'||k==='v'){setMode(k==='m');return true}
  return false;
 }
-window.addEventListener('beforeunload',e=>{if(unsaved()){e.preventDefault();e.returnValue=''}});
-function writeGLB(png=null){
+window.addEventListener('beforeunload',e=>{if(!inApp&&unsaved()){e.preventDefault();e.returnValue=''}});
+function writeGLB(png=null,mime='image/png'){
  if(!png&&!items.some(modified))return new Blob([original],{type:'model/gltf-binary'});
  const doc=JSON.parse(JSON.stringify(source)),data=new DataView(original);
  const u32=(...nums)=>new Uint32Array(nums);
@@ -467,7 +466,7 @@ function writeGLB(png=null){
   const bufferView=doc.bufferViews.push({buffer:0,byteOffset:len,byteLength:png.length})-1;
   chunks.push(block);len+=block.length;
   doc.images=doc.images||[];doc.textures=doc.textures||[];
-  const imageIndex=doc.images.push({mimeType:'image/png',bufferView})-1;
+  const imageIndex=doc.images.push({mimeType:mime,bufferView})-1;
   const textureIndex=doc.textures.push({source:imageIndex})-1;
   const paint=doc.materials[cloth.materialIndex??0].pbrMetallicRoughness ||= {};
   paint.baseColorFactor=[1,1,1,1];paint.baseColorTexture={index:textureIndex};
@@ -478,7 +477,7 @@ function writeGLB(png=null){
   if(doc.bufferViews.some(v=>v!==bv&&(v.byteOffset||0)<end&&(v.byteOffset||0)+v.byteLength>begin))throw Error('貼圖與其他資料重疊，無法安全寫入。');
   for(const v of doc.bufferViews)if((v.byteOffset||0)>=end)v.byteOffset+=change;
   chunks.splice(0,1,input.subarray(0,begin),block,input.subarray(end));len+=change;
-  im.mimeType='image/png';bv.byteLength=png.byteLength;
+  im.mimeType=mime;bv.byteLength=png.byteLength;
   
  }
  doc.buffers[0].byteLength=len;
@@ -487,16 +486,24 @@ function writeGLB(png=null){
  if(total>0xffffffff)throw Error('輸出超過 GLB 大小上限。');
  return new Blob([u32(0x46546c67,2,total,n,0x4e4f534a),json,pad,u32(len,0x004e4942),...chunks,...extra],{type:'model/gltf-binary'});
 }
+// small: a picture that came as a JPEG goes back as one. Luna's body alone is 3960 x 3960: as a PNG the model may be over the app's 30 MB.
+async function buildGLB(small=false){
+ const stamp=signature(),doc=original;let png=null,mime='image/png';
+ if(fabricVersion){
+  if(small&&!cloth.blank&&source.images[cloth.imageIndex]?.mimeType==='image/jpeg')mime='image/jpeg';
+  notice(small?'正在寫入貼圖…':'正在寫入無損貼圖…',0);const f=await new Promise(r=>cloth.cv.toBlob(r,mime,.95));png=new Uint8Array(await f.arrayBuffer());
+ }
+ if(stamp!==signature()||doc!==original)throw Error('模型已變動，請重新另存。');
+ return writeGLB(png,mime);
+}
 async function exportModel(outputName,validate=false){
  if(!root||drag||trial||writing)throw Error('模型尚未準備好');writing=true;id('export').disabled=true;
  try{
-  const stamp=signature(),doc=original;let png=null;
-  if(fabricVersion){notice('正在寫入無損貼圖…',0);const f=await new Promise(r=>cloth.cv.toBlob(r,'image/png'));png=new Uint8Array(await f.arrayBuffer())}
-  if(stamp!==signature()||doc!==original)throw Error('模型已變動，請重新另存。');
-  const blob=writeGLB(png);
+  const blob=await buildGLB();
   let validation=null;
   if(validate){
    notice('正在驗證 GLB 與 UV 資料…',0);
+   const gltfValidator=await import('gltf-validator'); // only when asked: the app's page has no copy of it
    const report=await gltfValidator.validateBytes(new Uint8Array(await blob.arrayBuffer()),{maxIssues:100000,writeTimestamp:false});
    validation={errors:report.issues.numErrors,warnings:report.issues.numWarnings};
    if(report.issues.truncated||validation.errors)throw Error('GLB 驗證失敗：'+validation.errors+' 個錯誤');
@@ -573,6 +580,22 @@ trace.onpointermove=e=>{
  stroke.pts.push(p);drawStroke();
 };
 trace.onpointercancel=cancelStroke;
+// Two fingers while a part is chosen move and zoom the picture, as they do without: the outline just begun goes, and both fingers are the camera's till
+// the last one is lifted.
+const fingers=new Map();let twoFingers=false;
+const toCamera=e=>canvas.dispatchEvent(new PointerEvent(e.type,e));
+trace.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ fingers.set(e.pointerId,e);if(fingers.size<2)return;
+ e.preventDefault();e.stopImmediatePropagation();cancelStroke();
+ if(!twoFingers){twoFingers=true;for(const first of fingers.values())toCamera(first)}
+},true);
+for(const type of ['pointermove','pointerup','pointercancel'])trace.addEventListener(type,e=>{
+ if(!fingers.has(e.pointerId))return;
+ if(twoFingers){e.stopImmediatePropagation();toCamera(e)}
+ if(type==='pointermove')return;
+ fingers.delete(e.pointerId);if(!fingers.size)twoFingers=false;
+},true);
 trace.onpointerup=e=>{
  if(stroke?.id!==e.pointerId)return;
  const p=coord(e);stroke.pts.push(p);
@@ -676,7 +699,7 @@ id('sensitivity').oninput=()=>{id('sensitivityValue').textContent=id('sensitivit
 
 
 let cloth=null,clothSelection=new Set(),fabricVersion=0,fabricSerial=0,trial=null,writing=false;
-let width=3960, projection=new Map(), paintCandidates=[], selectionHistory=[];
+let textureLimit=4096,width=3960, projection=new Map(), paintCandidates=[], selectionHistory=[];
 function freeCloth(){
  if(cloth?.cv){cloth.cv.width=1;cloth.cv.height=1}
  width=3960;selectionHistory=[];paintCandidates=[];projection.clear();cloth=null;clothSelection.clear();fabricVersion=fabricSerial=0;
@@ -693,7 +716,7 @@ async function identifyCloth(buf,doc,token){
    const tex=base&&doc.textures?.[base.index],imageIndex=tex?.source,img=doc.images?.[imageIndex];
    const mat=v.o.material,blank=!base&&!mat.map,size=mat.map?.image?.width;
    if(blank||(img&&img.bufferView!=null&&size&&mat.map.image.height))
-    candidates.push({torso:v,materialIndex:mi,imageIndex,blank,size:Math.min(4096,Math.max(size||0,mat.map?.image.height||0))});
+    candidates.push({torso:v,materialIndex:mi,imageIndex,blank,size:Math.min(textureLimit,Math.max(size||0,mat.map?.image.height||0))});
   }
   paintCandidates=candidates;
   const select=id('paintTarget');
@@ -868,6 +891,7 @@ for(const b of $$('[data-tint]')){
  b.style.background=b.dataset.tint;
  b.onclick=()=>{if(trial)chooseColor(b.dataset.tint)};
 }
+id('anyColor').oninput=e=>{if(trial){trial.photo=false;id('projectControls').hidden=true;chooseColor(e.target.value.toUpperCase())}};
 function paintRecord(r,forward){
  const values=forward?r.after:r.before;
  for(let i=0;i<r.loc.length;i++)cloth.rgba[r.loc[i]]=values[i];
@@ -885,7 +909,7 @@ on('apply',()=>{
  trial.next=++fabricSerial;fabricVersion=trial.next;
  historyLog.splice(cursor);historyLog.push(trial);cursor++;
  if(historyLog.length>250){historyLog.shift();cursor--}
- id('projectControls').hidden=true;trial=null;reviewing(false);notice('填補完成，按右上角「另存 GLB」儲存副本。');
+ id('projectControls').hidden=true;trial=null;reviewing(false);notice(inApp?'填好了。按「穿上」就看得到。':'填補完成，按右上角「另存 GLB」儲存副本。');
 });
 const photo=id('photoCanvas'),photoCtx=photo.getContext('2d',{willReadFrequently:true});
 on('photoOpen',()=>id('photoFile').click());
@@ -1016,6 +1040,7 @@ trace.addEventListener('pointerdown',e=>{
  if(!hit)return;
  const i=paintCandidates.findIndex(c=>c.torso.o===hit.object);
  if(i<0||i===+id('paintTarget').value)return;
+ if(fabricVersion&&inApp){e.preventDefault();e.stopImmediatePropagation();void nextMaterial(paintCandidates[i].materialIndex);return}
  if(fabricVersion){notice('目前已有填色。請先另存 GLB，再開啟副本編輯其他材質。');return}
  id('paintTarget').value=String(i);id('paintTarget').dispatchEvent(new Event('change'));
 },true);
@@ -1177,4 +1202,34 @@ id('scriptFiles').onchange=async e=>{
   await module.default(api);notice('腳本執行完成。');
  }catch(err){console.error(err);notice('腳本失敗：'+err.message,6000)}
  finally{URL.revokeObjectURL(url)}
+};
+
+// Inside the app (src/flow/look-editor.js, 「造型編輯」 in the Cosplay 館) the page opens the coach who is there and takes the
+// edited one back, as bytes. On its own this page does not use any of it.
+let inApp=false,kept=false; // kept: an edit is already in the model that is open (nextMaterial)
+async function openBytes(bytes,name){
+ const before=root;savedKey='';await load(new File([bytes],/\.glb$/i.test(name)?name:name+'.glb'));
+ if(root===before)throw Error('模型未載入');
+}
+// One material is edited at a time: what was painted goes into the model, and the next one is opened in it, seen from the same side.
+async function nextMaterial(material){
+ if(writing||trial)return;writing=true;
+ try{
+  const blob=await buildGLB(true),eye=cam.position.clone(),at=controls.target.clone(),name=filename,mode=regionMode;writing=false;
+  await openBytes(await blob.arrayBuffer(),name);kept=true;
+  $$('[data-v]').forEach(b=>b.classList.remove('on'));controls.target.copy(at);cam.position.copy(eye);controls.update();
+  const i=paintCandidates.findIndex(c=>c.materialIndex===material);
+  if(i>=0){id('paintTarget').value=String(i);id('paintTarget').dispatchEvent(new Event('change'))}
+  startRegion(mode||'rect');notice('換到另一塊材質了，請再圈一次。');
+ }catch(err){console.error(err);notice('換材質失敗，'+err.message,6000)}finally{writing=false}
+}
+window.glbEditor={
+ async open(bytes,{name='coach.glb',limit=4096}={}){inApp=true;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');await openBytes(bytes,name)},
+ /** The model as it is now, its bytes. A preview that was not applied is not in it. */
+ async glb(){
+  if(!root||trial||writing)throw Error(trial?'請先按「填補」或「取消」。':'模型尚未準備好');
+  writing=true;try{return await (await buildGLB(true)).arrayBuffer()}finally{writing=false;id('toast').hidden=true}
+ },
+ get edited(){return !!root&&(kept||fabricVersion>0||items.some(modified))},
+ select:startRegion,notice,
 };

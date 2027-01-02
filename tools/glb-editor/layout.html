@@ -52,6 +52,7 @@ aside{width:312px}#export svg{width:16px}
 #fabricLabel{max-width:247px;line-height:1.55}#same{font-size:12px;margin-top:6px;color:#fac986}
 #swatches{display:flex;align-items:center;gap:9px;margin-top:8px}
 #regionbar #swatches [data-tint]{height:23px;width:23px;padding:0;border:1px solid #ffffff55;border-radius:50%}
+#anyColor{width:34px;height:26px;padding:0;border:0;background:none;cursor:pointer}
 #regionbar #swatches .on{outline:2px solid var(--mint);outline-offset:2px}
 #apply,#cancelFix{flex:1}body.review #editbar,body.review #anim,body.review #objects,body.review #settings,body.review #tabs{pointer-events:none;opacity:.42}
 #stage:has(#anim:not([hidden])) #regionbar{top:170px}
@@ -83,7 +84,7 @@ aside{width:312px}#export svg{width:16px}
 </div></div>
 <div id="inspect" hidden>
 <div class="row"><i id="chip"></i><output id="sample"></output><button id="compare">看原色</button></div>
-<div id="swatches" hidden><button id="ring">外圍色</button><button data-tint="#2352BE" title="靛藍"></button><button data-tint="#42DEC9" title="薄荷"></button><button data-tint="#A290FA" title="紫羅蘭"></button></div><div id="same" hidden>與選區同色，可用色票試填。</div><label>強度<input id="power" type="range" min="1" max="100" value="100"><output id="amount">100%</output></label>
+<div id="swatches" hidden><button id="ring">外圍色</button><button data-tint="#2352BE" title="靛藍"></button><button data-tint="#42DEC9" title="薄荷"></button><button data-tint="#A290FA" title="紫羅蘭"></button><input type="color" id="anyColor" value="#d84b6b" title="自己選顏色" aria-label="自己選顏色"></div><div id="same" hidden>與選區同色，可用色票試填。</div><label>強度<input id="power" type="range" min="1" max="100" value="100"><output id="amount">100%</output></label>
 <div class="row"><button class="border" id="cancelFix">取消</button><button class="primary" id="apply">填補</button></div>
 </div></div>
 </div>

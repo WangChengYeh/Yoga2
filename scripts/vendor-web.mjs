@@ -2,7 +2,7 @@
 // and for the GitHub Pages root (vendor/, committed: the web loads nothing from jsDelivr, issue 1597).
 import { cp, mkdir, readFile, rm } from 'node:fs/promises';
 const THREE = 'node_modules/three/examples/jsm/';
-export const ADDONS = ['exporters/GLTFExporter.js', 'environments/RoomEnvironment.js', 'loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js', 'libs/meshopt_decoder.module.js', 'objects/Reflector.js', 'geometries/RoundedBoxGeometry.js'];
+export const ADDONS = ['exporters/GLTFExporter.js', 'environments/RoomEnvironment.js', 'loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js', 'libs/meshopt_decoder.module.js', 'objects/Reflector.js', 'controls/OrbitControls.js', 'controls/TransformControls.js' /* both: tools/glb-editor in the page (flow/look-editor.js) */, 'geometries/RoundedBoxGeometry.js'];
 export async function copyWebVendor(dest) {
   await rm(dest, { recursive: true, force: true });
   await mkdir(`${dest}/three`, { recursive: true });

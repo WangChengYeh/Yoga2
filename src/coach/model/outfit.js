@@ -2,9 +2,9 @@
 // The 01 or 05 choice in the wardrobe also changes the surface under the garment (issue 3092).
 // Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.21.31';
-import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.31';
-import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.31';
+import { net as theNet } from '../../devices/net/index.js?v=0.21.32';
+import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.32';
+import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.32';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];
@@ -109,6 +109,8 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
   }
   return {
     get sporty() { return worn === SPORTY; },
+    /** The picture on her body now (its file), or null: the one in her own GLB. */
+    get picture() { return coach() ? worn : null; },
     get look() { return worn?.shape && coach() ? worn : null; },
     setLook(look) { return look === null || LUNA_LOOKS.includes(look) ? change(look) : false; },
     get petal() { return worn === PETAL && Boolean(coach()); },
