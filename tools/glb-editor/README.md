@@ -8,7 +8,7 @@ From this directory, run `npm ci`, `npm test`, then `npm run build`. Open `dist/
 
 ## Use
 
-Open a GLB, choose an editable mesh, and use rectangle, circle, lasso, or point growth. Point growth supports color sensitivity, expansion size, repeated steps and per-click selection undo. Preview uniform fill, neighboring-color smoothing or a local photo projection, then apply and save a new GLB. In photo preview, adjust scale, rotation, position and edge feather. Feather blends inward from the selection boundary in texture pixels, leaving pixels outside the selection unchanged.
+Open a GLB, choose an editable mesh, and use rectangle, circle, lasso, or point growth. Point growth supports color sensitivity, expansion size, repeated steps and per-click selection undo. Preview uniform fill, neighboring-color smoothing or a local photo projection, then apply and save a new GLB. In photo preview, adjust scale, rotation, position and edge feather. Feather blends inward from the selection boundary in texture pixels, leaving pixels outside the selection unchanged. A photo is blended into what is round it: `邊緣羽化` fades its edge, `融入周圍顏色` leads its colors to the ones at the edge (0: the photo's own colors). In a script `project({match: 0..100})`, 0 unless given.
 
 Texture editing requires UV coordinates and an embedded base-color texture or a material without a base-color texture. Shared textures affect all meshes that use them. The current editor edits one texture target per session. UV seams can stop connected growth. Photo projection uses the current view. Keep the source GLB as a backup.
 

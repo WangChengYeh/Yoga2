@@ -1,4 +1,4 @@
-import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
+import {blendPhoto} from './photo-feather.js';
 import {coverTexels,seamTexels} from './paint-seams.js';
 import {faceTexels} from './face-selection.js';
 import * as T from 'three';
@@ -915,6 +915,7 @@ function clothHits(hit,x,y,w,h,mask,op){
  if(!cloth||!hit.has(cloth.torso))return set;
  const {o}=cloth.torso,g=o.geometry,uv=g.attributes.uv,idx=g.index;
  const matrix=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(o.matrixWorld);
+ if(op!=='subtract')cloth.seenFrom=matrix.clone();
  const pos=new T.Vector3(),verts=new Map();
  function vertex(i){
   if(!verts.has(i)){
@@ -1124,15 +1125,41 @@ photo.onclick=e=>{
  if(trial){id('fabricLabel').textContent='照片取色 · 填補預覽';id('regionbar').scrollTop=id('regionbar').scrollHeight}
 };
 
+// Where each texel lies as she was seen when the part was chosen, finer than the screen's points. 點選擴張 keeps no places of its own: by the model's picture a photo came out
+// turned, and cut at every seam.
+const viewNow=o=>new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(o.matrixWorld);
+function placesSeen(loc){
+ const wanted=new Map();for(let i=0;i<loc.length;i++)wanted.set(loc[i],i);
+ const {o}=cloth.torso,g=o.geometry,uv=g.attributes.uv,idx=g.index,count=idx?idx.count:uv.count,pos=new T.Vector3(),seen=new Map(),places=new Float32Array(loc.length*2),matrix=cloth.seenFrom||viewNow(o);
+ const vertex=i=>{if(!seen.has(i)){const a=new T.Vector4().set(...o.getVertexPosition(i,pos).toArray(),1).applyMatrix4(matrix);seen.set(i,[uv.getX(i)*width-.5,uv.getY(i)*width-.5,a.x,a.y,a.w])}return seen.get(i)};
+ const corner=i=>{const k=idx?idx.getX(i):i;return [uv.getX(k)*width-.5,uv.getY(k)*width-.5]};
+ for(let f=0;f+2<count&&wanted.size;f+=3){
+  const [[ax,ay],[bx,by],[cx,cy]]=[corner(f),corner(f+1),corner(f+2)],den=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(!(Math.abs(den)>=1e-6))continue;
+  const right=Math.min(width-1,Math.floor(Math.max(ax,bx,cx))),bottom=Math.min(width-1,Math.floor(Math.max(ay,by,cy)));let v=null;
+  for(let y=Math.max(0,Math.ceil(Math.min(ay,by,cy)));y<=bottom;y++)for(let x=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));x<=right;x++){
+   const i=wanted.get(y*width+x);if(i===undefined)continue;
+   const q=((x-ax)*(cy-ay)-(y-ay)*(cx-ax))/den,r=((y-ay)*(bx-ax)-(x-ax)*(by-ay))/den,p=1-q-r;if(Math.min(p,q,r)<-1e-6)continue;
+   v??=[0,1,2].map(k=>vertex(idx?idx.getX(f+k):f+k));const w=p*v[0][4]+q*v[1][4]+r*v[2][4];if(w<=0)continue;
+   places[2*i]=(1+(p*v[0][2]+q*v[1][2]+r*v[2][2])/w)*.5*trace.width;places[2*i+1]=(1-(p*v[0][3]+q*v[1][3]+r*v[2][3])/w)*.5*trace.height;wanted.delete(y*width+x);
+  }
+ }
+ // A texel just off its face, as a small face's are: where the one next to it is.
+ const left=[...wanted],off=new Set(wanted.keys()),index=left.length&&new Map(Array.from(loc,(p,i)=>[p,i]));
+ for(const [p,i] of left){
+  let from=-1;for(let reach=1;reach<4&&from<0;reach++)for(let y=-reach;y<=reach&&from<0;y++)for(let x=-reach;x<=reach&&from<0;x++){const q=p+y*width+x;if(index.has(q)&&!off.has(q))from=index.get(q)}
+  if(from<0)return null;places[2*i]=places[2*from];places[2*i+1]=places[2*from+1];
+ }
+ return places;
+}
 function projectColors(record){
  if(!record.photo)return null;
- const {loc,region}=record;
+ const {loc}=record;
  if(!record.xy){
   record.xy=new Float32Array(loc.length*2);
   let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
-  const useUV=loc.some(p=>!projection.has(p));
+  const now=record.flat?null:placesSeen(loc),useUV=!now&&loc.some(p=>!projection.has(p));
   for(let i=0;i<loc.length;i++){
-   const p=useUV?[loc[i]%width,Math.floor(loc[i]/width)]:projection.get(loc[i]);
+   const p=now?[now[2*i],now[2*i+1]]:useUV?[loc[i]%width,Math.floor(loc[i]/width)]:projection.get(loc[i]);
    l=Math.min(l,p[0]);r=Math.max(r,p[0]);t=Math.min(t,p[1]);b=Math.max(b,p[1]);
    record.xy[2*i]=p[0];record.xy[2*i+1]=p[1];
   }
@@ -1141,10 +1168,7 @@ function projectColors(record){
  const [l,t,w,h]=record.bounds,scale=+id('pScale').value/100,
  angle=+id('pAngle').value*Math.PI/180,dx=+id('pX').value/100,dy=+id('pY').value/100;
  const c=Math.cos(angle),s=Math.sin(angle),src=photoCtx.getImageData(0,0,photo.width,photo.height).data;
- const radius=+id('pFeather').value;
- id('pFeatherValue').textContent=radius+' px';
- if(radius&&!record.edgeDistances)record.edgeDistances=selectionEdgeDistances(loc,width,region);
- const colors=new Uint8ClampedArray(loc.length*4);
+ const seen=new Uint8ClampedArray(loc.length*4); // the photo on each texel
  for(let i=0;i<loc.length;i++){
   const x=record.xy[2*i]-l-w*(.5+dx),y=record.xy[2*i+1]-t-h*(.5+dy);
   const imageScale=Math.max(w/photo.width,h/photo.height)*scale;
@@ -1155,21 +1179,22 @@ function projectColors(record){
   const sample=k=>
    (1-fy)*((1-fx)*src[4*(y0*photo.width+x0)+k]+fx*src[4*(y0*photo.width+x1)+k])+
    fy*((1-fx)*src[4*(y1*photo.width+x0)+k]+fx*src[4*(y1*photo.width+x1)+k]);
-  const opacity=(pu>=0&&pu<=1&&pv>=0&&pv<=1?1:0)*featherOpacity(record.edgeDistances?.[i]??0,radius)*sample(3)/255;
-  for(let k=0;k<3;k++){
-   const base=record.before[i]>>>(8*k)&255;
-   colors[4*i+k]=base+(sample(k)-base)*opacity;
-  }
+  if(pu<0||pu>1||pv<0||pv>1)continue;
+  for(let k=0;k<4;k++)seen[4*i+k]=sample(k);
  }
+ const {colors,feather}=blendPhoto({xy:record.xy,before:record.before,photo:seen,feather:record.suits?null:+id('pFeather').value,match:+id('pMatch').value/100});
+ if(record.suits){record.suits=false;id('pFeather').value=feather} // the first look at it: an edge that suits the size of the part
+ id('pFeatherValue').textContent=id('pFeather').value+' px';id('pMatchValue').textContent=id('pMatch').value+'%';
  return colors;
 }
 on('project',()=>{
  if(!clothSelection.size&&!trial){notice('請先圈選模型表面');return}
  if(!trial)beginPaint('#808080');
  if(!trial)return;
+ if(!trial.photo)trial.suits=true;
  trial.photo=true;id('projectControls').hidden=false;showTrial();
 });
-for(const key of ['pScale','pAngle','pX','pY','pFeather'])id(key).oninput=()=>showTrial();
+for(const key of ['pScale','pAngle','pX','pY','pFeather','pMatch'])id(key).oninput=()=>showTrial();
 
 on('smooth',()=>{
  if(!cloth||!clothSelection.size||trial||writing)return;
@@ -1240,7 +1265,7 @@ trace.addEventListener('pointerdown',e=>{
  if(!hit?.uv||hit.object!==cloth.torso.o){notice('請點選目標網格的可見表面');return}
  loadTextile();
  const x=Math.min(width-1,Math.max(0,Math.floor(hit.uv.x*width))),y=Math.min(width-1,Math.max(0,Math.floor(hit.uv.y*width)));
- const change={added:[],removed:[]};let addedTotal=0;
+ const change={added:[],removed:[]};let addedTotal=0;cloth.seenFrom=viewNow(cloth.torso.o);
  // Default clicks affect only the face actually hit. Connected color
  // selection is an explicit opt-in and always starts at the pointer.
  if(!id('growConnected').checked){
@@ -1347,8 +1372,8 @@ function selectScriptUV({material,polygon}){
 }
 function projectScriptPhoto(options={}){
  if(!clothSelection.size||trial)throw Error('請先選取 UV 區域');
- const defaults={scale:100,rotation:0,x:0,y:0,feather:32,strength:100};
- const controls={scale:'pScale',rotation:'pAngle',x:'pX',y:'pY',feather:'pFeather',strength:'power'};
+ const defaults={scale:100,rotation:0,x:0,y:0,feather:32,match:0,strength:100};
+ const controls={scale:'pScale',rotation:'pAngle',x:'pX',y:'pY',feather:'pFeather',match:'pMatch',strength:'power'};
  for(const [key,control] of Object.entries(controls)){
   const value=options[key]??defaults[key],el=id(control);
   if(!Number.isFinite(value)||value<+el.min||value>+el.max)throw Error('無效參數 '+key);
@@ -1358,7 +1383,7 @@ function projectScriptPhoto(options={}){
  let l=width,r=0,t=width,b=0;
  for(const p of loc){const x=p%width,y=Math.floor(p/width);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
  trial={fabric:true,loc,before:Uint32Array.from(loc,p=>cloth.rgba[p]),after:new Uint32Array(loc.length),
-  region:[l,t,r-l+1,b-t+1],rgb:[128,128,128],ring:[128,128,128],prev:fabricVersion,photo:true,samples:0};
+  region:[l,t,r-l+1,b-t+1],rgb:[128,128,128],ring:[128,128,128],prev:fabricVersion,photo:true,flat:true /* laid on the model's picture, as the script says */,samples:0};
  endRegion();reviewing(true);id('projectControls').hidden=false;showTrial();
 }
 // Inside the app a script runs in a frame of its own with no origin: it can ask for what api has and nothing else. What the app keeps on this
@@ -1437,7 +1462,7 @@ async function nextMaterial(material,label=''){
  }catch(err){console.error(err);notice('換材質失敗，'+err.message,6000)}finally{writing=false}
 }
 window.glbEditor={
- async open(bytes,{name='coach.glb',limit=4096,save=null}={}){inApp=true;saver=save;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');id('pFeather').value=0; /* measured in the texture: on a body of many pieces every seam inside the part would fade too */await openBytes(bytes,name)},
+ async open(bytes,{name='coach.glb',limit=4096,save=null}={}){inApp=true;saver=save;kept=false;textureLimit=Math.max(512,Math.min(4096,limit));document.body.classList.add('in-app');await openBytes(bytes,name)},
  /** The model as it is now, its bytes. A preview that was not applied is not in it. */
  async glb(){
   if(!root||trial||writing)throw Error(trial?'請先按「填補」或「取消」。':'模型尚未準備好');
