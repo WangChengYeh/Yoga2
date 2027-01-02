@@ -15,7 +15,7 @@ export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right',
 export const TO_PERSON = 'west', FROM_PERSON = 'east';
 /** The taxi's three stops as they are said (where they are: coach/roam/taxi-stops.js). */
 export const TAXI_STOPS = Object.freeze({ west: '北站', hill: '山頂站', east: '南站' });
-export const DANCES = Object.freeze(['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun', 'diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain']);
+export const DANCES = Object.freeze(['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun', 'diva', 'sweet', 'kpop', 'hiphop', 'waack', 'latin', 'club', 'dunhuang', 'captain', 'lyrical']);
 
 export const COACH_TOOLS = Object.freeze([
   { name: 'walk', description: '教練走路：方向和距離（公分）。left/right/forward/backward 是教練自己的方向；north/south/east/west 是地圖的方向。',
@@ -26,7 +26,7 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { direction: { type: 'string', enum: ['north', 'south', 'east', 'west'] } }, required: ['direction'] } },
   { name: 'jump', description: '教練原地跳幾下。',
     inputSchema: { type: 'object', properties: { times: { type: 'integer', minimum: LIMITS.times[0], maximum: LIMITS.times[1] } }, required: ['times'] } },
-  { name: 'dance', description: '教練跳舞幾秒（沒說多久就 24 秒，六種舞步都跳得到；最多 30）：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞；舞台風格：diva 天后勁舞、sweet 甜心舞、kpop 韓系花漾舞、hiphop 酷帥街舞、waack 復古放克舞、latin 拉丁天后舞、club 冷酷 DJ 卡點舞、dunhuang 敦煌飛天舞、captain 艦長女團舞。',
+  { name: 'dance', description: '教練跳舞幾秒（沒說多久就 24 秒，六種舞步都跳得到；最多 30）：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞；舞台風格：diva 天后勁舞、sweet 甜心舞、kpop 韓系花漾舞、hiphop 酷帥街舞、waack 復古放克舞、latin 拉丁天后舞、club 冷酷 DJ 卡點舞、dunhuang 敦煌飛天舞、captain 艦長女團舞、lyrical 深情抒情舞。',
     inputSchema: { type: 'object', properties: { style: { type: 'string', enum: DANCES }, seconds: { type: 'integer', minimum: LIMITS.seconds[0], maximum: LIMITS.seconds[1] } }, required: ['style', 'seconds'] } },
   { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看，overview 俯瞰整個小鎮（只在地圖上）。',
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back', 'overview'] } }, required: ['action'] } },
@@ -61,7 +61,7 @@ export function checkTool(name, args = {}) {
 
 // ---- what the coach says back ----
 const SAY_DIR = { forward: '向前', backward: '向後', left: '向我的左邊', right: '向我的右邊', north: '向北', south: '向南', east: '向東', west: '向西' };
-const SAY_DANCE = { happy: '輕快的舞', arms: '揮手臂的舞', spin: '轉圈的舞', strikeout: '三振舞', hit: '安打舞', homerun: '全壘打舞', diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞', captain: '艦長女團舞' };
+const SAY_DANCE = { happy: '輕快的舞', arms: '揮手臂的舞', spin: '轉圈的舞', strikeout: '三振舞', hit: '安打舞', homerun: '全壘打舞', diva: '天后勁舞', sweet: '甜心舞', kpop: '韓系花漾舞', hiphop: '酷帥街舞', waack: '復古放克舞', latin: '拉丁天后舞', club: '冷酷 DJ 卡點舞', dunhuang: '敦煌飛天舞', captain: '艦長女團舞', lyrical: '深情抒情舞' };
 const sayDistance = cm => cm >= 100 && cm % 100 === 0 ? `${cm / 100} 公尺` : `${cm} 公分`;
 export function describeTool({ name, arguments: a }) {
   switch (name) {
@@ -93,7 +93,7 @@ const LINE_HELP = [
   'turn left|right 度數：原地轉身（半圈 180，一圈 360）',
   'face north|south|east|west：轉向地圖方向',
   'jump 次數',
-  'dance happy|arms|spin|strikeout|hit|homerun|diva|sweet|kpop|hiphop|waack|latin|club|dunhuang|captain 秒數（strikeout 三振、hit 安打、homerun 全壘打；diva 天后勁舞、sweet 甜心舞、kpop 韓系花漾舞、hiphop 酷帥街舞、waack 復古放克舞、latin 拉丁天后舞、club 冷酷 DJ 卡點舞、dunhuang 敦煌飛天舞、captain 艦長女團舞）',
+  'dance happy|arms|spin|strikeout|hit|homerun|diva|sweet|kpop|hiphop|waack|latin|club|dunhuang|captain|lyrical 秒數（strikeout 三振、hit 安打、homerun 全壘打；diva 天后勁舞、sweet 甜心舞、kpop 韓系花漾舞、hiphop 酷帥街舞、waack 復古放克舞、latin 拉丁天后舞、club 冷酷 DJ 卡點舞、dunhuang 敦煌飛天舞、captain 艦長女團舞、lyrical 深情抒情舞）',
   'camera closer|farther|front|side|back|overview：鏡頭拉近、拉遠，從教練正面、側面、背面看，或俯瞰整個小鎮',
   'back_to_mat：回到瑜伽墊',
   'back_to_practice：休息夠了、要回去練瑜伽、回瑜伽館（離開娛樂模式）',
@@ -291,8 +291,8 @@ export function parseMovement(raw) {
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.
     else if (/三振|安打|全壘打|全垒打|全打/.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /三振/.test(part) ? 'strikeout' : /安打/.test(part) ? 'hit' : 'homerun', seconds: danceFor(part) });
-    // Stage & classical dance styles: 「天后勁舞」「甜心舞」「韓系花漾舞」「酷帥街舞」「復古放克舞」「拉丁天后舞」「冷酷 DJ 卡點舞」「敦煌飛天舞」「艦長女團舞」. Only with 跳 or 舞 in it.
-    else if (/跳|舞|dance/i.test(part) && /天后|勁舞|劲舞|vogue|甜心|可愛舞|可爱舞|花漾|開花|开花|韓舞|韩舞|韓系|韩系|k-?pop|街舞|酷帥|酷帅|hip-?hop|放克|復古|复古|迪斯可|disco|waack|拉丁|森巴|桑巴|latin|bossa|冷酷|卡點|卡点|電音|电音|\bdj\b|club|敦煌|飛天|飞天|dunhuang|艦長|舰长|女團|女团|警報|警报|captain/i.test(part) && part.length <= 14 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /艦長|舰长|女團|女团|警報|警报|captain/i.test(part) ? 'captain' : /敦煌|飛天|飞天|dunhuang/i.test(part) ? 'dunhuang' : /冷酷|卡點|卡点|電音|电音|\bdj\b|club/i.test(part) ? 'club' : /拉丁|森巴|桑巴|latin|bossa/i.test(part) ? 'latin' : /街舞|酷帥|酷帅|hip-?hop/i.test(part) ? 'hiphop' : /放克|復古|复古|迪斯可|disco|waack/i.test(part) ? 'waack' : /甜心|可愛|可爱/.test(part) ? 'sweet' : /花漾|開花|开花|韓|韩|k-?pop/i.test(part) ? 'kpop' : 'diva', seconds: danceFor(part) });
+    // Stage & classical dance styles: 「天后勁舞」「甜心舞」「韓系花漾舞」「酷帥街舞」「復古放克舞」「拉丁天后舞」「冷酷 DJ 卡點舞」「敦煌飛天舞」「艦長女團舞」「深情抒情舞」. Only with 跳 or 舞 in it.
+    else if (/跳|舞|dance/i.test(part) && /天后|勁舞|劲舞|vogue|甜心|可愛舞|可爱舞|花漾|開花|开花|韓舞|韩舞|韓系|韩系|k-?pop|街舞|酷帥|酷帅|hip-?hop|放克|復古|复古|迪斯可|disco|waack|拉丁|森巴|桑巴|latin|bossa|冷酷|卡點|卡点|電音|电音|\bdj\b|club|敦煌|飛天|飞天|dunhuang|艦長|舰长|女團|女团|警報|警报|captain|抒情|深情|現代舞|现代舞|lyrical|ballad/i.test(part) && part.length <= 14 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /抒情|深情|現代舞|现代舞|lyrical|ballad/i.test(part) ? 'lyrical' : /艦長|舰长|女團|女团|警報|警报|captain/i.test(part) ? 'captain' : /敦煌|飛天|飞天|dunhuang/i.test(part) ? 'dunhuang' : /冷酷|卡點|卡点|電音|电音|\bdj\b|club/i.test(part) ? 'club' : /拉丁|森巴|桑巴|latin|bossa/i.test(part) ? 'latin' : /街舞|酷帥|酷帅|hip-?hop/i.test(part) ? 'hiphop' : /放克|復古|复古|迪斯可|disco|waack/i.test(part) ? 'waack' : /甜心|可愛|可爱/.test(part) ? 'sweet' : /花漾|開花|开花|韓|韩|k-?pop/i.test(part) ? 'kpop' : 'diva', seconds: danceFor(part) });
     // Any short sentence about dancing (「跳舞」「來段舞蹈吧」「跳支舞給我看」), unless it says not to.
     else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: danceFor(part) });
     // 「跳久一點」「再跳久一點」: a dance, longer than she dances by herself.

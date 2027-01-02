@@ -2,8 +2,8 @@
   "id": "nightclub",
   "kind": "show",
   "bundled": true,
-  "bytes": 13087861,
-  "smallBytes": 13087861,
+  "bytes": 14242465,
+  "smallBytes": 14242465,
   "files": [
     {
       "file": "nightclub/neon-heartbeat.mp3",
@@ -70,16 +70,22 @@
       "bytes": 1156433,
       "sha256": "ff4490830ec291e5b6ba3bc7b00a02184c1b27035fe22b1d4cb0918034622ae1",
       "source": "Original composition generated via Gemini API Lyria 4"
+    },
+    {
+      "file": "nightclub/ocean-of-stars.mp3",
+      "bytes": 1154604,
+      "sha256": "c960db0cfefbae6e5a050f12c74d583aee00599ac2007209c0407c88b92f9506",
+      "source": "Original composition generated via Gemini API Lyria 4"
     }
   ],
   "pack": {
     "file": "nightclub.bin",
-    "bytes": 13088875,
-    "sha256": "a8083f1f1e6ab98ee7bc2e019992e321fc88cd80a06b5a71c38e65b68a8221fc"
+    "bytes": 14243573,
+    "sha256": "0c89867b357e29f2d55c1a3362de746e3387f9fbfa56bd0d9b5c9a7163ae5157"
   },
   "packSmall": {
     "file": "nightclub.s.bin",
-    "bytes": 13088875,
-    "sha256": "a8083f1f1e6ab98ee7bc2e019992e321fc88cd80a06b5a71c38e65b68a8221fc"
+    "bytes": 14243573,
+    "sha256": "0c89867b357e29f2d55c1a3362de746e3387f9fbfa56bd0d9b5c9a7163ae5157"
   }
 }

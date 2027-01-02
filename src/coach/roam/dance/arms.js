@@ -135,4 +135,12 @@ export const ARMS = Object.freeze({
   capPull: straight([.82, -.52, -.22], DOWN, 'flat'),
   capSalute: pose({ from: 'head', at: [.32, .18, .36], pole: [1, .02, .15], p: DOWN, d: [-.55, .18, .82], hand: 'flat' }),
   capFrame: pose({ u: [.82, -.22, .36], f: [.42, .66, .62], p: FRONT, hand: 'jazz' }),
+  // 深情抒情舞 (lyrical): iconic ship-bow open wingspan, tender hand-over-heart, horizon yearning reach, soaring orchestral crescendo arc, flowing ocean waves, and gentle cheek-side lyric frame.
+  lyrWings: straight([.98, .12, -.06], FRONT, 'loose'),
+  lyrHeart: pose({ at: [-.06, -.08, .14], pole: [.85, -.55, .15], p: [-.2, 0, -1], d: [-.75, .45, .45], hand: 'loose' }),
+  lyrReach: straight([.48, .28, .82], UP, 'loose'),
+  lyrSoar: pose({ u: [.56, .82, .16], f: [.34, .92, .18], p: FRONT, hand: 'loose' }),
+  lyrWaveHi: pose({ u: [.84, .5, .18], f: [.62, .76, .2], p: UP, hand: 'loose' }),
+  lyrWaveLo: pose({ u: [.64, -.74, .22], f: [.44, -.86, .26], p: FRONT, hand: 'loose' }),
+  lyrTender: pose({ from: 'head', at: [.28, -.02, .22], pole: [.92, -.45, .12], p: IN, d: [-.25, .88, .38], hand: 'loose' }),
 });

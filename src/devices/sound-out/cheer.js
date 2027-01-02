@@ -52,6 +52,9 @@ const BANDS = Object.freeze({
   // 艦長女團舞 (captain): sleek 122 BPM K-pop naval electro-pop anthem (Em–C–G–B), punchy kick/snare, crisp clave & block accents, electric keys + arpeggiated synth & bold brass hook.
   captain: { chords: [[64, 67, 71], [60, 64, 67], [55, 59, 62], [59, 63, 66]], kick: [0, 1, 2, 3], snare: [1, 3], hat: [.5, 1.5, 2.5, 3.5], clave: [.5, 2.5], block: [1.5, 3.5], bass: [[0, 0, .42], [.75, 0, .34], [1.5, 12, .34], [2, 0, .42], [2.75, 7, .34], [3.5, 12, .34]], comp: ['keys', [0, 2], .35], arp: [0, 2, 1, 3, 2, 1, 3, 2], lead: 'brass', up: 12,
     tune: [[[0, 2, .4], [.5, 3, .35], [1.5, 2, .4], [2, 1, .5], [3, 2, .6]], [[0, 3, .4], [.75, 2, .35], [1.5, 1, .45], [2.5, 2, .6]], [[0, 2, .4], [.5, 4, .4], [1.5, 3, .4], [2.5, 2, .5], [3, 1, .6]], [[0, 1, .45], [1, 2, .45], [2, 3, .45], [3, 2, .65]]] },
+  // 深情抒情舞 (lyrical): sweeping 96 BPM Celtic-orchestral ballad (E–B–A–B), gentle ballad drums, harp arpeggios, warm piano chords & soaring bell flute melody.
+  lyrical: { chords: [[64, 68, 71], [59, 63, 66], [57, 61, 64], [59, 63, 66]], kick: [0, 2.5], snare: [2], shaker: [0, 1, 2, 3], bass: [[0, 0, 1.8], [2, 7, 1.8]], comp: ['piano', [0, 1, 2, 3], .85], arp: [0, 1, 2, 3, 2, 1, 2, 3], lead: 'bell', up: 12,
+    tune: [[[0, 2, 1.4], [1.5, 3, .6], [2.5, 2, 1.4]], [[0, 1, 1.4], [1.5, 2, .6], [2.5, 3, 1.4]], [[0, 3, 1.4], [1.5, 4, .6], [2.5, 2, 1.4]], [[0, 2, 1.2], [1.5, 1, .8], [2.5, 0, 1.4]]] },
 });
 
 /** The notes of a dance's music, as plain data: [{ at, kind, ... }]; at is seconds from the start. */

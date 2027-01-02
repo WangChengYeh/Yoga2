@@ -85,6 +85,13 @@ export const BACKDROP_THEMES = Object.freeze({
     air: [0xdbeafe, 0x0f1d3d],
     dots: 0xe0f2fe, dotSpeed: .36,
   },
+  ocean: {
+    lamps: [0x60a5fa, 0xffd28a, 0xfff1d6, 0x1e3a8a],
+    beams: [0x93c5fd, 0xffcf78, 0xe0f2fe, 0x60a5fa],
+    rings: [0x93c5fd, 0xffd584],
+    air: [0xe0eeff, 0x142447],
+    dots: 0xfff3c4, dotSpeed: .14,
+  },
 });
 
 export const BACKDROP_IDS = Object.freeze(Object.keys(BACKDROP_THEMES));
@@ -490,6 +497,57 @@ function buildBackdrops({ THREE, p, low }) {
   const capFloorGrid = new THREE.Mesh(new THREE.RingGeometry(1.45, 3.45, 32, 2), new THREE.MeshBasicMaterial({ color: 0x93c5fd, wireframe: true, transparent: true, opacity: .34 }));
   capFloorGrid.rotation.x = -Math.PI / 2; capFloorGrid.position.y = .018; captain.add(capFloorGrid);
 
+  // ── 12. OCEAN (海風船頭星空甲板 — twilight-to-starlit ocean horizon, golden wave shimmer, ship-bow wooden promenade railing, brass stanchions & glowing warm deck lanterns) ──
+  const ocean = addSet('ocean');
+  const oceanWallMat = p.texture((g, w, h) => {
+    // Deep starlit midnight sky melting into warm rose-gold sunset horizon over shimmering moonlit sea
+    const sky = g.createLinearGradient(0, 0, 0, h * .64);
+    sky.addColorStop(0, '#050b21'); sky.addColorStop(.45, '#122454'); sky.addColorStop(.82, '#5a3a6b'); sky.addColorStop(1, '#e89566');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h * .64);
+    const sea = g.createLinearGradient(0, h * .64, 0, h);
+    sea.addColorStop(0, '#1e3a6e'); sea.addColorStop(.4, '#0c1d42'); sea.addColorStop(1, '#040a1a');
+    g.fillStyle = sea; g.fillRect(0, h * .64, w, h * .36);
+    // Warm golden horizon glow + shimmering reflection path on the water
+    const sunGlow = g.createRadialGradient(w * .5, h * .63, 8, w * .5, h * .63, w * .34);
+    sunGlow.addColorStop(0, 'rgba(255,224,158,.75)'); sunGlow.addColorStop(.45, 'rgba(245,158,107,.28)'); sunGlow.addColorStop(1, 'rgba(245,158,107,0)');
+    g.fillStyle = sunGlow; g.fillRect(0, h * .28, w, h * .55);
+    g.fillStyle = 'rgba(255,225,165,.42)';
+    for (let i = 0; i < 16; i++) {
+      const rw = w * (.22 - i * .009), ry = h * (.66 + i * .02);
+      g.fillRect((w - rw) / 2 + Math.sin(i * 1.9) * 10, ry, rw, 3);
+    }
+    // Starfield across upper twilight sky
+    g.fillStyle = 'rgba(255,248,225,.85)';
+    for (let i = 0; i < 64; i++) {
+      const sx = ((i * 73 + 19) % 100) / 100 * w, sy = ((i * 41 + 7) % 52) / 100 * h;
+      g.beginPath(); g.arc(sx, sy, (i % 3 === 0 ? 2.4 : 1.4), 0, Math.PI * 2); g.fill();
+    }
+  }, 0x122454, { roughness: .55 });
+  ocean.add(wallPlane(THREE, oceanWallMat));
+  // Curved 3D ship's bow teak promenade railing & brass stanchions (strictly behind z <= -4.18)
+  const teakMat = matOf(0x6e3b1e, { roughness: .42, metalness: .12 });
+  const brassMat = matOf(0xeab308, { roughness: .22, metalness: .82 });
+  ocean.add(makeTube(THREE, [[-4.8, 1.32, -4.42], [-2.4, 1.34, -4.25], [0, 1.38, -4.18], [2.4, 1.34, -4.25], [4.8, 1.32, -4.42]], .065, teakMat));
+  for (const ry of [.62, .96]) {
+    ocean.add(makeTube(THREE, [[-4.8, ry, -4.42], [-2.4, ry, -4.25], [0, ry, -4.18], [2.4, ry, -4.25], [4.8, ry, -4.42]], .024, brassMat));
+  }
+  for (const [px, pz] of [[-4.2, -4.38], [-2.8, -4.28], [-1.4, -4.21], [0, -4.18], [1.4, -4.21], [2.8, -4.28], [4.2, -4.38]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.032, .036, 1.32, 8), brassMat);
+    post.position.set(px, .66, pz); ocean.add(post);
+  }
+  // Warm golden ship-deck lanterns & subtle floating star-glow orbs
+  const oceanLanterns = [];
+  for (const [lx, ly, lz] of [[-3.15, 2.35, -4.32], [3.15, 2.35, -4.32], [-1.65, 3.35, -4.55], [1.65, 3.35, -4.55]]) {
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(ly < 3 ? .2 : .13, 12, 10), glowMat(0xffd584, 1.55));
+    orb.position.set(lx, ly, lz); ocean.add(orb); oceanLanterns.push({ orb, baseY: ly, phase: lx });
+    if (ly < 3) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.05, 8), brassMat);
+      cap.position.set(lx, ly - .6, lz); ocean.add(cap);
+    }
+  }
+  const starHalo = new THREE.Mesh(new THREE.TorusGeometry(1.55, .018, 8, 56), glowMat(0xffe0a3, 1.05, { transparent: true, opacity: .65 }));
+  starHalo.position.set(0, 2.85, -4.68); ocean.add(starHalo);
+
   const dawnCol = new THREE.Color(0x52a6e8), duskCol = new THREE.Color(0xc85a48), nightCol = new THREE.Color(0x0c1736), skyTmp = new THREE.Color();
 
   return {
@@ -547,6 +605,12 @@ function buildBackdrops({ THREE, p, low }) {
         capRing.rotation.z = -t * .32;
         capFloorGrid.rotation.z = t * .12;
         for (const { strip, x } of capPylons) strip.material.emissiveIntensity = 1.15 + .55 * (.5 + .5 * Math.sin(t * 6.4 + x));
+      } else if (id === 'ocean') {
+        starHalo.rotation.z = t * .08;
+        for (const { orb, baseY, phase } of oceanLanterns) {
+          orb.position.y = baseY + Math.sin(t * 1.4 + phase) * .05;
+          orb.material.emissiveIntensity = 1.35 + .35 * Math.sin(t * 2.1 + phase);
+        }
       }
     },
   };
