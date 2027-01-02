@@ -225,6 +225,8 @@ installs only on their registered iPhones). Without `--publish` it is a dry run.
 
 ## Store submission: what each store needs
 
+Which version goes, what is still missing, the age rating and the Microsoft Store texts: [STORE.md](STORE.md).
+
 The repository holds no keys or passwords; each signing step reads them from
 the person's own machine.
 

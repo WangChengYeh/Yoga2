@@ -14,6 +14,7 @@
 | [用語表](TERMS.md) | 畫面上的用語，一件事一個說法 |
 | [多平台架構](ARCHITECTURE.md) | 網頁和四個 App 的語音、AI、3D 各由誰做，哪裡不一致，建議怎麼收斂 |
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
+| [四個平台一起送](STORE.md) | 送哪一版、每個平台還差什麼、13+ 的分級怎麼答、Mac 公證、Microsoft Store 的文字和表單 |
 | [iPhone 上架 App Store](STORE_IOS.md) | 送審前的清單、商店文字與截圖、TestFlight |
 | [Android 上架 Google Play](STORE_ANDROID.md) | Google Play 的品質清單、商店文字與截圖 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |

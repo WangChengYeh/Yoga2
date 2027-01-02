@@ -106,11 +106,9 @@
 2. 上傳金鑰：`keytool -genkeypair -v -keystore ~/Documents/Claude/keys/yoga2-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`（密碼自己輸入、自己保存，不進 repo）。
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。密碼可以只輸入一次：`android/remember-key.sh ~/Documents/Claude/keys/yoga2-upload.jks`，macOS 收進鑰匙圈，之後打包不再問。
 4. Console 上的表單：資料安全（見四）、**健康應用程式聲明**（見四）、內容分級問卷、目標年齡、廣告（無）。
-   - 目標年齡只選 13–15、16–17、18 以上（ChengYeh 2027-01-02：「要提升到13+」）。
-   - 內容分級是照問卷算的，不能自己選：有「01 花瓣胸貼」（胸貼加丁字褲）的換裝，性和裸露的題目照實答有。
-   - 分級高不代表可以放：Google 的[性內容規定](https://support.google.com/googleplay/android-developer/answer/9878810)不收穿得很少又帶性暗示的畫面，動畫也算。商店截圖和說明不放這套造型。
+   內容分級和目標年齡怎麼答在 [STORE.md](STORE.md) 二：要是 13 歲以上，三家商店的答案要一致。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。
+6. 手機截圖：中文 5 張（`store/android/screenshots/`）、英文 5 張（`store/android/screenshots/en/`），1080×1920，0.20.140 開發版，真手機 OnePlus（Android 15），教練外觀再改時用 `scripts/android-store-shots.mjs` 重截。 **送 0.21.40 之前要重拍**：現有的是 0.20.140，Luna 的臉和運動服都換過；不放「01 花瓣胸貼」。
 
 ## 四、商店頁面的文字：照著貼
 
@@ -118,7 +116,7 @@
 
 照這個順序做：
 
-1. 等 Agent 1 說版本定了，上傳那一版 GitHub Release 的 AAB 到封閉測試。版號：Agent 1 定版後填在這裡。
+1. 等 Agent 1 說版本定了，上傳那一版 GitHub Release 的 AAB 到封閉測試。**送審版：0.21.40**（四個平台同一版，見 [STORE.md](STORE.md)）。
 2. 主要商店資訊：看預設語言是哪一個。是中文（繁體）就先貼「中文頁」；再在同一頁的「管理翻譯」加 **英文（美國）– en-US**，貼「英文頁」。預設是英文就反過來。
 3. 圖：兩種語言用同一個圖示；主視覺圖和五張截圖各用自己語言的（見五）。沒放英文的圖，Google 會拿預設語言的來用。
 4. 版本資訊：貼「版本說明」那一格，兩種語言在同一格裡。
@@ -188,20 +186,20 @@ Android 12 or later. This app gives general exercise information. It is not medi
 ```text
 <zh-TW>
 這一版更新：
-・新的第 15 關「夜總會」：Luna 跟著六首有人聲的歌跳舞，跳完可以接著上瑜伽課。
-・六支新的流行舞，在小鎮說「天后勁舞」就會跳。
-・Luna 換了新的身形和臉部光影，肩膀和腿更像真人。
-・教練站得更直，手臂自然垂在身體旁邊。
-・換上長袖、長褲，衣服顏色正常了。
+・新的第 15 關「夜總會」：教練跟著有人聲的原創歌跳舞，每首歌有自己的舞台，還可以自己轉鏡頭。
+・新動作「側蹲式」：先蹲一半，可以的話再蹲到底，左右各一次。
+・用說的更方便：點一下麥克風就一直聽，再點一下關掉；相機關著也可以用。
+・教練說話時，課程和音樂先停住，說完從同一秒接著。
+・Luna 換上新的運動服，彎曲時身體更自然。
 有問題請在 ⋯ 選單按「回報問題」。
 </zh-TW>
 <en-US>
 In this version:
-• New level 15, Nightclub: Luna dances to six songs with vocals (sung in Mandarin), then you can go on to a yoga class.
-• Six new pop dances. In the town, say “Diva Dance”.
-• Luna has a new figure and softer light on her face; her shoulders and legs look more real.
-• Coaches stand straighter, arms hanging naturally.
-• Long sleeves and long pants show their colors again.
+• New level 15, Nightclub: dances to original songs with vocals, a stage for every song, and you turn the camera.
+• New pose, Side Squat: half way, then all the way if you can, on each side.
+• Tap the microphone and it keeps listening; tap again to stop. Works with the camera off.
+• Lessons and music wait while the coach speaks.
+• Luna has a new sports outfit and bends more naturally.
 Found a problem? Tap “Report a problem” in the ⋯ menu.
 </en-US>
 ```

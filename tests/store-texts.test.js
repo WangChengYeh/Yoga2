@@ -25,3 +25,14 @@ test('issue 2851: the stores name the buttons as the app does, and count its lev
   for (const f of ['privacy.html', 'privacy-web.html', 'support.html']) for (const [, words] of read(f).split('<div class="en">')[1].matchAll(/“([A-Z][^”]+)”/g)) assert.ok(shown.has(words) || ['Let an AI operate the app', 'Let an AI in the cloud operate the app', 'MCP', 'AI', 'An outside AI is looking at the camera'].includes(words), `${f}: no such button: ${words}`);
   assert.equal(app.get('回報這句'), 'Report this answer'); assert.equal(LEVELS.length, 15); assert.equal(LEVELS.filter(l => l.show).length, 11); assert.match(ios[1].text, /十五關，其中十一關有表演/); assert.match(ios[5].text, /Eleven of the 15 levels have a show/);
 });
+
+test('the Microsoft Store texts (docs/STORE.md) fit their boxes, name real buttons, and give one version for every store', () => {
+  const doc = read('docs/STORE.md'), win = boxes('docs/STORE.md'), english = win.slice(2);
+  assert.deepEqual(win.map(b => b.name), ['Windows 簡短描述', 'Windows 描述', 'Windows Short description', 'Windows Description', 'Windows runFullTrust 的理由', 'Windows 給認證人員的備註']);
+  for (const b of win) assert.ok(b.long <= b.limit, `${b.name}: ${b.long} of ${b.limit}`);
+  for (const b of english) assert.ok(!HAN.test(b.text.replaceAll('中文', '')), `${b.name}: Chinese in the English`);
+  for (const b of english) for (const [quoted, words] of b.text.matchAll(/[“"]([^“”"]+)[”"]/g)) if (!['“pause”', '“slow down”', '“next pose”'].includes(quoted)) assert.ok(shown.has(words) || words === 'Let an AI operate the app', `no such button: ${words}`);
+  for (const [, terms] of doc.matchAll(/（最多 7 個）\n\n```text\n([\s\S]*?)\n```/g)) assert.ok(terms.split('\n').length <= 7);
+  const version = doc.match(/\*\*送審版：([\d.]+)\*\*/)[1];
+  for (const f of ['docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) assert.ok(read(f).includes(`**送審版：${version}**`), f);
+});
