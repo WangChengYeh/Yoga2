@@ -8,7 +8,7 @@ export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'ab39a7a3241a', bytes: 6187628 }),
   Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: 'e7784fe1129f', bytes: 6892884 }),
-  Object.freeze({ id: 'da-fei-yu', name: '大肥魚', picture: 'da-fei-yu.webp', ready: true, file: 'da-fei-yu.glb', sha: '568cfe58e5d2', bytes: 7237772 }),
+  Object.freeze({ id: 'da-fei-yu', name: '大肥魚', picture: 'da-fei-yu.webp', ready: true, file: 'da-fei-yu.glb', sha: '1f3e3f34ea5a', bytes: 7237772 }),
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 // The Body JPEG and changed mesh rows from Luna-Petal.glb (tools/coach-glb/luna_petal.py).
