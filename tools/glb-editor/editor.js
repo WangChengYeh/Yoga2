@@ -1,4 +1,5 @@
 import {selectionEdgeDistances,featherOpacity} from './photo-feather.js';
+import {coverTexels,seamTexels} from './paint-seams.js';
 import {faceTexels} from './face-selection.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -973,9 +974,30 @@ function sampleFabric(tint){
  const rgb=n<10?tint.slice(1).match(/../g).map(v=>parseInt(v,16)):hist.map(h=>{let s=0;for(let i=0;i<256;i++){s+=h[i];if(s>=n/2)return i}});
  return {fabric:true,samples:n,loc,before:Uint32Array.from(loc,p=>rgba[p]),after:new Uint32Array(loc.length),region:[left,top,right-left+1,bottom-top+1],rgb,prev:fabricVersion};
 }
+// The room between the pieces of the picture, next to what is painted: it takes that color too (paint-seams.js).
+function seamsOf(record){
+ if(record.seams)return record.seams;
+ if(!cloth.covered){
+  const own=cloth.torso.o.material.map?.image;
+  for(const {o} of items){
+   const uv=o.geometry?.attributes.uv;if(!uv||![o.material].flat().some(m=>m?.map&&m.map.image===own))continue;
+   const idx=o.geometry.index,n=idx?.count||uv.count,corners=new Float32Array(n*2);
+   for(let i=0;i<n;i++){const k=idx?idx.getX(i):i;corners[2*i]=uv.getX(k);corners[2*i+1]=uv.getY(k)}
+   cloth.covered=coverTexels(corners,width,cloth.covered);
+  }
+ }
+ const found=seamTexels(record.loc,cloth.covered,width);
+ return record.seams={...found,before:Uint32Array.from(found.at,p=>cloth.rgba[p])};
+}
+function paintSeams(record,colors){
+ const {at,from,before,region}=seamsOf(record);
+ for(let i=0;i<at.length;i++)cloth.rgba[at[i]]=colors?colors[from[i]]:before[i];
+ flushTextile(region);
+}
 function showTrial(original=false){
  if(!trial)return;
- const {loc,before,after,region,rgb}=trial,strength=+id('power').value/100;
+ seamsOf(trial); // the room as it is before the paint
+ const {loc,before,after,rgb}=trial,strength=+id('power').value/100;
  const photoColors=trial.smoothColors||projectColors(trial);
  id('amount').textContent=id('power').value+'%';
  for(let i=0;i<loc.length;i++){
@@ -985,7 +1007,7 @@ function showTrial(original=false){
  }
  id('same').hidden=!!trial.photo||!!trial.smoothColors||!after.every((q,i)=>before[i]===q);
  id('same').textContent='外圍色與選區相同。';
- flushTextile(region);id('compare').textContent=original?'看修色':'看原色';id('compare').classList.toggle('on',original);
+ paintSeams(trial,original?null:after);id('compare').textContent=original?'看修色':'看原色';id('compare').classList.toggle('on',original);
 }
 function reviewing(yes){
  document.body.classList.toggle('review',yes);
@@ -1022,7 +1044,7 @@ id('anyColor').oninput=e=>{if(trial){trial.photo=false;id('projectControls').hid
 function paintRecord(r,forward){
  const values=forward?r.after:r.before;
  for(let i=0;i<r.loc.length;i++)cloth.rgba[r.loc[i]]=values[i];
- flushTextile(r.region);fabricVersion=forward?r.next:r.prev;
+ paintSeams(r,forward?values:null);fabricVersion=forward?r.next:r.prev;
 }
 function cancelTrial(){
  if(!trial)return;id('projectControls').hidden=true;paintRecord(trial,false);trial=null;reviewing(false);
