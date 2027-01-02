@@ -3,8 +3,8 @@
 //   handle({ method, path, headers: { lower-case name: value }, body, relay: true when it came through a relay }) → { status, type, body, base64?, headers? }
 // MCP is Streamable HTTP with plain JSON answers and no sessions: revision 2026-07-28 (every request says its version in _meta and in the
 // headers; server/discover) and the 2025 ones (initialize first), told apart by the request itself.
-import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.42';
-import { REMOTE_GROUPS } from './remote-commands.js?v=0.21.42';
+import { tr, trAll, trLines } from '../devices/language/index.js?v=0.21.43';
+import { REMOTE_GROUPS } from './remote-commands.js?v=0.21.43';
 
 export const MCP_NOW = '2026-07-28', MCP_BEFORE = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
 const META = 'io.modelcontextprotocol/', JSON_TYPE = 'application/json; charset=utf-8';

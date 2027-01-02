@@ -1,14 +1,14 @@
 // 10-minute nonstop live DJ dance party (show.live + real danceAt() + vocal MP3 tracks or streaming 24 s cheer.js tracks).
 // Memory-flat by design: vocal tracks stream one decoded song at a time via devices/sound-out/music.js (which caps
 // decoded buffers to 2), and synthetic tracks reuse choreo.js's cached 24 s scores (< 200 KB) + cheer.js's rolling lookahead.
-import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.42';
-import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.42';
-import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.42';
-import { POSES } from './poses.js?v=0.21.42';
-import { disposeTree } from './dispose.js?v=0.21.42';
-import { mvCamera } from './mv-camera.js?v=0.21.42';
-import { reducedMotion } from '../devices/display/motion.js?v=0.21.42';
-import { english } from '../devices/language/index.js?v=0.21.42';
+import { danceAt, moveAt } from '../coach/roam/dance/choreo.js?v=0.21.43';
+import { createSingingMouth } from '../coach/watch/sing-mouth.js?v=0.21.43';
+import { TEMPOS } from '../devices/sound-out/dance-time.js?v=0.21.43';
+import { POSES } from './poses.js?v=0.21.43';
+import { disposeTree } from './dispose.js?v=0.21.43';
+import { mvCamera } from './mv-camera.js?v=0.21.43';
+import { reducedMotion } from '../devices/display/motion.js?v=0.21.43';
+import { english } from '../devices/language/index.js?v=0.21.43';
 
 export const TRACK_SECONDS = 24;
 const STYLE_LABELS = Object.freeze({

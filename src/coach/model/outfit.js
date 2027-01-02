@@ -2,9 +2,9 @@
 // The Petal choice in the wardrobe also changes the surface under the garment (issue 3092).
 // Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.21.42';
-import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.42';
-import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.42';
+import { net as theNet } from '../../devices/net/index.js?v=0.21.43';
+import { LUNA_LOOKS, PETAL, SPORTY, coachFile } from './coaches.js?v=0.21.43';
+import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.21.43';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];
