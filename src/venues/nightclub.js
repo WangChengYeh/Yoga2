@@ -1,7 +1,7 @@
 // 夜總會: multi-backdrop concert & MV stage (#3091) — shared glossy dance floor, 4 stage point lights, sweeping spotlight beams,
 // confetti bursts, and 10 per-song procedural 3D backdrops (neon, candy, moonlight, street, disco, tropical, rooftop, funk, ice, dunhuang)
 // with smooth 0.5 s lighting crossfades and strict camera-side clearance via seen() (#3040).
-import { place } from '../show-kit/place.js?v=0.21.42';
+import { place } from '../show-kit/place.js?v=0.21.43';
 
 // 10 distinct procedural 3D stage backdrops for 夜總會 & MV mode (#3091):
 // Shared 1 stage, 1 floor, and 4 point lights (zero extra lights); only the active backdrop group is visible (0 draw calls for inactive sets).

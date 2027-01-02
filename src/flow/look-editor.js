@@ -3,12 +3,12 @@
 // The editor is a page of its own, so it runs in a frame, written here from its layout.html and editor.js. That frame may ask nothing of the network
 // (its Content-Security-Policy): the coach and the person's photos stay on the device. The web page and the four apps have it (「所有版本都上」); the files'
 // address comes from scripts/sync-pages.mjs and scripts/build.mjs. 執行腳本 alone is the web page's: a store takes no app that runs a program from elsewhere.
-import { net as theNet } from '../devices/net/index.js?v=0.21.42';
-import { framed } from '../devices/display/editor-frame.js?v=0.21.42';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.42';
-import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.42';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.42';
-import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.42';
+import { net as theNet } from '../devices/net/index.js?v=0.21.43';
+import { framed } from '../devices/display/editor-frame.js?v=0.21.43';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.21.43';
+import { createCoachStore, glbBytes } from '../coach/model/coach-store.js?v=0.21.43';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.21.43';
+import { EDITED, coachNow, coachUnder, isEdited } from '../coach/model/coaches.js?v=0.21.43';
 
 export const LOOK_EDITOR = 'look-editor'; // the name it holds the pause under
 const AGAIN = 4000; // ms: 「離開」 with an edit not put on is pressed twice
