@@ -1,5 +1,5 @@
 // Luna's Cosplay outfits. Seven quick taps toggle the sporty picture (issue 811).
-// The 01 or 05 choice in the wardrobe also changes the surface under the garment (issue 3092).
+// The Petal choice in the wardrobe also changes the surface under the garment (issue 3092).
 // Keep her own skeleton and pose, and remember the choice on this device.
 import * as THREE from 'three';
 import { net as theNet } from '../../devices/net/index.js?v=0.21.39';
@@ -52,7 +52,13 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
   now = () => performance.now(), later = setTimeout, onRuntime = () => {}, onFailure = () => {} }) {
   let count = 0, last = -Infinity, plain = null, shape = null, worn = null, busy = null, line = 0;
   const say = (text, ms = 2500) => { const mine = ++line; tell(text); if (text) later(() => { if (mine === line) tell(''); }, ms); };
-  const read = () => { try { const id = storage?.getItem(OUTFIT_KEY); return [SPORTY, ...LUNA_LOOKS].find(g => g.id === id); } catch { return null; } };
+  const read = () => {
+    try {
+      const id = storage?.getItem(OUTFIT_KEY);
+      // Both previous choices now wear Petal. Migrate 05 only after a successful restore.
+      return id === 'luna-curve' ? PETAL : [SPORTY, ...LUNA_LOOKS].find(g => g.id === id);
+    } catch { return null; }
+  };
   const keep = () => { try { if (worn) storage?.setItem(OUTFIT_KEY, worn.id); else storage?.removeItem(OUTFIT_KEY); } catch { /* blocked: until the page closes */ } };
   const body = () => { let found = null; coach()?.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Body') found = o; }); return found; };
   // A picture of another size needs a texture of its own: the card keeps the size of the first one.
@@ -89,7 +95,7 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
       } else if (worn && plain) { paint(material, plain); plain = null; }
       if (!next?.shape) { shape?.restore(); shape = null; }
       worn = next;
-      if (!restoring) keep();
+      if (!restoring || worn === PETAL) keep();
       return true;
     } catch (error) {
       onFailure('scene', 'OUTFIT_FAILED', { stage: next?.id || 'plain', error }); return false;

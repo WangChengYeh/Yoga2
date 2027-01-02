@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Texture } from 'three';
-import { CURVE, PETAL } from '../src/coach/model/coaches.js';
+import { PETAL } from '../src/coach/model/coaches.js';
 import { createClothes } from '../src/coach/model/clothes.js';
 import { createOutfit, OUTFIT_KEY } from '../src/coach/model/outfit.js';
 import { createWardrobe } from '../src/flow/wardrobe.js';
@@ -34,7 +34,7 @@ async function setup(storage = memory()) {
   const net = { async get(url) {
     state.requests.push(url);
     if (state.fail) throw new Error('offline');
-    const file = [PETAL, PETAL.shape, CURVE, CURVE.shape].find(g => url.includes(g.file));
+    const file = [PETAL, PETAL.shape].find(g => url.includes(g.file));
     if (state.corrupt && state.corrupt === file?.file) return new TextEncoder().encode('[[-1,0,0,0,0,0,0]]');
     return file ? asset(file) : new Uint8Array();
   } };
@@ -50,13 +50,21 @@ async function setup(storage = memory()) {
   return { wardrobe, clothes, outfit, pick, model, state, pose, stand, shape, normals, before, beforeNormals, storage, mesh, plain, picture };
 }
 
-test('issue 3092: shipped texture and mesh rows are versioned together, limit changes to the front of the torso and neck', async () => {
-  for (const g of [PETAL, PETAL.shape, CURVE, CURVE.shape]) {
+test('issue 3144: Petal ships the full fit and picture together', () => {
+  assert.equal(PETAL.file, 'luna-curve.jpg');
+  assert.equal(PETAL.shape.file, 'luna-curve.json');
+  for (const g of [PETAL, PETAL.shape]) {
     const data = asset(g);
     assert.equal(data.length, g.bytes);
     assert.ok(createHash('sha256').update(data).digest('hex').startsWith(g.sha));
   }
   assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
+  for (const [, , , , nx, ny, nz] of rows) assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
+});
+
+test('issue 3092: the Sport 01 calibration surface matches the default torso and neck', async () => {
+  const rows = JSON.parse(readFileSync('public/coaches/luna-petal.json'));
+  assert.equal(new Set(rows.map(r => r[0])).size, 1019);
   for (const side of [-1, 1]) {
     const half = rows.filter(([, x]) => Math.sign(x) === side);
     const peak = half.reduce((a, b) => a[3] > b[3] ? a : b);
@@ -158,11 +166,14 @@ test('issue 3092: Luna selects 01 only in Cosplay, keeps trousers, shape and pic
   assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
   const changed = a.shape();
   assert.deepEqual(changed, rows.map(r => r.slice(1, 4)));
-  assert.deepEqual(changed, a.before);
+  assert.notDeepEqual(changed, a.before);
+  // Compare the same rigged standing frame on each side of the squat.
+  a.stand();
+  const standing = a.shape();
   a.state.room = false;
   a.pose(13, 'y1-squat', coachMotionAt('y1-squat', 13));
   a.stand();
-  assert.deepEqual(a.shape(), changed);
+  assert.deepEqual(a.shape(), standing);
   assert.equal(await a.clothes.wear('top'), false);
   const b = await setup(a.storage);
   assert.deepEqual(b.clothes.worn('top'), PETAL);
@@ -198,9 +209,43 @@ test('issue 3092: leaving before a download finishes, offline, and other coaches
   assert.equal(await a.clothes.wear('top', PETAL.id), false);
 });
 
-test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and swaps cleanly with 01', async () => {
+test('issue 3144: both saved choices restore a single Petal entry, including outside Cosplay', async () => {
+  for (const id of ['luna-petal', 'luna-curve']) {
+    const storage = memory();
+    storage.setItem(OUTFIT_KEY, id);
+    const a = await setup(storage);
+    assert.equal(a.outfit.petal, true);
+    assert.deepEqual(a.clothes.worn('top'), PETAL);
+    assert.equal(storage.getItem(OUTFIT_KEY), 'luna-petal');
+    assert.deepEqual(a.shape(), rows.map(r => r.slice(1, 4)));
+    assert.equal(a.mesh.material.map.image, a.picture);
+    assert.equal(await a.clothes.wear('top'), false);
+    a.state.room = true;
+    a.wardrobe.enter();
+    await a.pick('換衣服');
+    const choices = a.wardrobe.view.options;
+    assert.deepEqual(choices.filter(o => /^0[15] /.test(o.text)).map(o => o.text), ['01 花瓣胸貼']);
+    assert.equal(choices.find(o => o.text === PETAL.name).lacks, '穿著');
+    assert.equal(await a.clothes.wear('top', 'luna-curve'), false);
+    assert.ok(await a.pick('原本的衣服'));
+    assert.ok(!storage.getItem(OUTFIT_KEY));
+  }
+});
+
+test('issue 3144: a failed download preserves the saved 05 for retry', async () => {
   const a = await setup();
-  const fit = JSON.parse(asset(CURVE.shape));
+  a.storage.setItem(OUTFIT_KEY, 'luna-curve');
+  a.state.fail = true;
+  assert.equal(await a.outfit.arrive(), false);
+  assert.equal(a.storage.getItem(OUTFIT_KEY), 'luna-curve');
+  a.state.fail = false;
+  assert.ok(await a.outfit.arrive());
+  assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
+});
+
+test('issue 3113: the complete Petal fit survives a lesson and reload, and resets cleanly', async () => {
+  const a = await setup();
+  const fit = rows;
   assert.equal(new Set(fit.map(row => row[0])).size, fit.length);
   const snapshot = b => ['position', 'normal'].map(k => b.mesh.geometry.attributes[k].array.slice());
   const plain = snapshot(a);
@@ -208,19 +253,18 @@ test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and s
   fold();
   const folded = snapshot(a);
   a.stand();
-  assert.equal(await a.clothes.wear('top', CURVE.id), false);
+  assert.equal(await a.clothes.wear('top', PETAL.id), false);
   a.state.room = true;
   a.wardrobe.enter();
   await a.pick('換衣服');
-  assert.ok(await a.pick(PETAL.name));
   const first = snapshot(a);
-  a.state.corrupt = CURVE.shape.file;
-  assert.equal(await a.pick(CURVE.name), false);
+  a.state.corrupt = PETAL.shape.file;
+  assert.equal(await a.pick(PETAL.name), false);
   assert.deepEqual(snapshot(a), first);
-  assert.equal(a.storage.getItem(OUTFIT_KEY), PETAL.id);
+  assert.ok(!a.storage.getItem(OUTFIT_KEY));
   a.state.corrupt = null;
-  assert.ok(await a.pick(CURVE.name));
-  assert.equal(a.wardrobe.view.options.find(o => o.text === CURVE.name).lacks, '穿著');
+  assert.ok(await a.pick(PETAL.name));
+  assert.equal(a.wardrobe.view.options.find(o => o.text === PETAL.name).lacks, '穿著');
   const second = snapshot(a);
   assert.ok(fit.some(([i, , y]) => y < .9 && second[0][i * 3 + 2] !== first[0][i * 3 + 2]));
   assert.ok(fit.some(([i, , y]) => y > 1.28 && second[0][i * 3] !== first[0][i * 3]));
@@ -242,23 +286,23 @@ test('issue 3113: 05 is a separate Luna fit, survives a lesson and reload, and s
   assert.ok(seat.length);
   for (const [i] of seat) assert.ok(Math.abs(child[0][3*i+2] - folded[0][3*i+2]) < 1e-6);
   const b = await setup(a.storage);
-  assert.equal(b.clothes.worn('top').id, CURVE.id);
+  assert.equal(b.clothes.worn('top').id, PETAL.id);
   assert.deepEqual(snapshot(b), second);
   b.state.room = true;
-  assert.ok(await b.clothes.wear('top', PETAL.id));
+  assert.ok(await b.clothes.wear('top', 'star-tee'));
   assert.deepEqual(snapshot(b), first);
-  assert.ok(await b.clothes.wear('top', CURVE.id));
+  assert.ok(await b.clothes.wear('top', PETAL.id));
   assert.ok(await b.clothes.wear('top'));
   assert.deepEqual(snapshot(b), plain);
   assert.equal(b.mesh.material.map.image, b.plain);
   await b.clothes.arrive(b.model, '阿中');
-  assert.equal(await b.clothes.wear('top', CURVE.id), false);
+  assert.equal(await b.clothes.wear('top', PETAL.id), false);
 });
 
-test('issue 3116: Luna 05 keeps the raised seat and shallower centre on both sides', () => {
+test('issue 3116: Petal keeps the raised seat and shallower centre on both sides', () => {
   // Bind-space millimetres. Compare both crowns to the central seam at the
   // same height and the fixed posterior waist datum from the Body Lab scan.
-  const back = JSON.parse(asset(CURVE.shape)).filter(([, x, y, z]) =>
+  const back = rows.filter(([, x, y, z]) =>
     Math.abs(x) < .13 && y > .755 && y < .92 && z < -.08);
   const centre = back.filter(([, x, y]) => Math.abs(x) < .003 && Math.abs(y - .834) < .006);
   assert.ok(centre.length > 0);
